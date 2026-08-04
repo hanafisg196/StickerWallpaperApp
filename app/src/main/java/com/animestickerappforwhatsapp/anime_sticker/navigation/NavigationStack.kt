@@ -1,0 +1,88 @@
+package com.animestickerappforwhatsapp.anime_sticker.navigation
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DashboardScreen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.PackDetailScreen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.StickerPackScreen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.UploadScreen
+import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
+
+@Composable
+fun NavigationStack () {
+    val navController = rememberNavController()
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = BgDark
+    ) {
+        NavHost(
+            navController = navController,
+            startDestination = Screen.DashboardScreen,
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it }, // pakai lebar container, bukan angka fix
+                    animationSpec = tween(300, easing = FastOutSlowInEasing)
+                ) + fadeIn(animationSpec = tween(300))
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { -it / 4 }, // parallax dikit biar smooth, ga full ilang
+                    animationSpec = tween(300, easing = FastOutSlowInEasing)
+                ) + fadeOut(animationSpec = tween(300))
+            },
+            popEnterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { -it / 4 },
+                    animationSpec = tween(300, easing = FastOutSlowInEasing)
+                ) + fadeIn(animationSpec = tween(300))
+            },
+            popExitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(300, easing = FastOutSlowInEasing)
+                ) + fadeOut(animationSpec = tween(300))
+            }
+
+        ){
+            composable<Screen.DashboardScreen> {
+                DashboardScreen(
+                    navController = navController
+                )
+            }
+            composable<Screen.DetailStickerScreen> {
+                val args = it.toRoute<Screen.DetailStickerScreen>()
+                StickerPackScreen(
+                    navController = navController,
+                    identifier = args.identifier
+                )
+            }
+            composable<Screen.PackDetailScreen> {
+                val args = it.toRoute<Screen.PackDetailScreen>()
+                PackDetailScreen(
+                    navController = navController,
+                    category = args.category,
+                    title = args.title
+                )
+            }
+            composable<Screen.UploadScreen> {
+                UploadScreen(
+                    navController = navController
+                )
+            }
+
+        }
+    }
+
+}

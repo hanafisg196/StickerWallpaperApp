@@ -2,10 +2,12 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     kotlin("plugin.serialization") version "1.9.22"
+    id("com.google.gms.google-services")
+
 }
 
 android {
-    namespace = "com.example.stickerwallpaperapp"
+    namespace = "com.animestickerappforwhatsapp.anime_sticker"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -13,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.stickerwallpaperapp"
+        applicationId = "com.animestickerappforwhatsapp.anime_sticker"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
@@ -52,6 +54,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -61,14 +64,15 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation("androidx.compose.material:material-icons-core:1.7.8")
-    implementation("androidx.compose.material:material-icons-extended:1.6.8")
+    implementation("androidx.compose.material:material-icons-extended:1.7.8")
 
-    implementation(platform("io.insert-koin:koin-bom:4.1.0-Beta5"))
+
+    implementation(platform("io.insert-koin:koin-bom:4.2.2"))
     implementation("io.insert-koin:koin-core")
     implementation("io.insert-koin:koin-androidx-compose")
     implementation("io.insert-koin:koin-androidx-compose-navigation")
 
-    implementation("androidx.navigation:navigation-compose:2.8.8")
+    implementation("androidx.navigation:navigation-compose:2.9.8")
 
     implementation("io.ktor:ktor-client-core:3.5.1")
     implementation("io.ktor:ktor-client-android:3.5.1")
@@ -82,18 +86,33 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-compose:3.5.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.5.0")
     implementation("io.coil-kt.coil3:coil-video:3.5.0")
+    implementation("io.coil-kt.coil3:coil-gif:3.5.0")
 
     //datastore
-    implementation("androidx.datastore:datastore-preferences:1.1.3")
+    implementation("androidx.datastore:datastore-preferences:1.2.1")
+    //pref manager
     implementation("com.pixplicity.easyprefs:EasyPrefs:1.10.0")
 
     //Paging
-    implementation("androidx.paging:paging-runtime-ktx:3.3.6")
+    implementation("androidx.paging:paging-runtime-ktx:3.5.0")
     implementation("androidx.paging:paging-compose:3.3.6")
 
     //datastore
-    implementation("androidx.datastore:datastore-preferences:1.1.3")
+    implementation("androidx.datastore:datastore-preferences:1.2.1")
 
-    implementation("com.airbnb.android:lottie-compose:6.6.2")
+    implementation("com.airbnb.android:lottie-compose:6.7.1")
 
+    // build.gradle.kts (module :app)
+    implementation("com.vanniktech:android-image-cropper:4.7.0")
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+
+    //Google Sing In
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.0")
+    implementation(platform("com.google.firebase:firebase-bom:34.17.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-messaging")
 }

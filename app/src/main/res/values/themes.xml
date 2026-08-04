@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
     <style name="Theme.StickerWallpaperApp" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Cropper" parent="Theme.AppCompat.DayNight">
+        <item name="actionBarTheme">@style/CropperActionBarTheme</item>
+    </style>
+
+    <style name="CropperActionBarTheme" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
+
 </resources>

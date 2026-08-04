@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "444563118830",
+    "project_id": "anime-top-sticker",
+    "storage_bucket": "anime-top-sticker.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:444563118830:android:284a8b7d5e4c3d93b5b1ff",
+        "android_client_info": {
+          "package_name": "com.animestickerappforwhatsapp.anime_sticker"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "444563118830-4ie9o3p7p683819pmdr1vlgql3cgp9sp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.animestickerappforwhatsapp.anime_sticker",
+            "certificate_hash": "091f2c1370b3fd9574ba17fba8ec1876d6ffb2ee"
+          }
+        },
+        {
+          "client_id": "444563118830-gg4ddvhqufg1l0gofir7p8j2r03hljfe.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.animestickerappforwhatsapp.anime_sticker",
+            "certificate_hash": "e70031c0a9d687eb30279a61354b379a3c67a0e0"
+          }
+        },
+        {
+          "client_id": "444563118830-3o6jl1sjvu5jss5m55ealbmdov588b72.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTF6gixKrJ9Q000kBEM6dGyaj_UxZvzlQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "444563118830-3o6jl1sjvu5jss5m55ealbmdov588b72.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
