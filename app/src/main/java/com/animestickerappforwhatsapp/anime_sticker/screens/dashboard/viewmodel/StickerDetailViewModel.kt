@@ -11,12 +11,14 @@ import com.animestickerappforwhatsapp.anime_sticker.data.model.RateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPackWhatsapp
 import com.animestickerappforwhatsapp.anime_sticker.data.model.StickerWhatsapp
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Stickers
+import com.animestickerappforwhatsapp.anime_sticker.data.model.isFollowing
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.Result
 import com.animestickerappforwhatsapp.anime_sticker.data.repository.NetworkRepository
 import com.animestickerappforwhatsapp.anime_sticker.data.repository.StickerPackRepository
 import com.animestickerappforwhatsapp.anime_sticker.provider.StickerContentProvider
 import com.animestickerappforwhatsapp.anime_sticker.provider.StickerFileUtils
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.StickerItem
+import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -27,7 +29,87 @@ class StickerDetailViewModel(
     private val networkRepository: NetworkRepository,
 ) : ViewModel() {
 
+    private val _isReportLoading = MutableLiveData(false)
+    val isReportLoading: LiveData<Boolean> = _isReportLoading
 
+    fun reportSticker(
+        email: String,
+        name: String,
+        message: String,
+    ){
+        viewModelScope.launch {
+            _isReportLoading.value = true
+            when (val result = networkRepository.reportSticker(
+                email,
+                name,
+                message,
+            )) {
+                is Result.Success -> {
+                    _isReportLoading.value = false
+                }
+                is Result.Loading -> {
+                    Log.d("Report Process", "⏳ Loading...")
+                }
+                is Result.Error -> {
+
+                    Log.d("Report Process", "❌ Error: $result")
+                }
+            }
+        }
+    }
+
+
+    private val _isFollowing = MutableLiveData(false)
+    val isFollowing: LiveData<Boolean> = _isFollowing
+
+    private val _isFollowLoading = MutableLiveData(false)
+    val isFollowLoading: LiveData<Boolean> = _isFollowLoading
+
+    private val _code = MutableLiveData<Int>()
+    val code: LiveData<Int> = _code
+
+    fun doFollow(user: Int) {
+        val wasFollowing = _isFollowing.value ?: false
+        _isFollowing.value = !wasFollowing
+
+        viewModelScope.launch {
+            _isFollowLoading.value = true
+            when (val result = networkRepository.doFollow(
+                user, Prefs.getInt("ID_USER"), Prefs.getString("TOKEN_USER")
+            )) {
+                is Result.Success -> {
+                    _isFollowLoading.value = false
+                    _code.postValue(result.value.code)
+                }
+                is Result.Loading -> Log.d("Follow Process", "⏳ Loading...")
+                is Result.Error -> {
+                    _isFollowLoading.value = false
+                    _isFollowing.value = wasFollowing
+                    Log.d("Follow Process", "❌ Error: $result")
+                }
+            }
+        }
+    }
+
+    fun fetchFollowStatus(targetUserId : Int) {
+        val follower = Prefs.getInt("ID_USER")
+        if (follower == targetUserId) return
+
+        viewModelScope.launch {
+            _isFollowLoading.value = true
+            when (val result = networkRepository.getUser(targetUserId, follower)) {
+                is Result.Success -> {
+                    _isFollowing.postValue(result.value.isFollowing())
+                    _isFollowLoading.postValue(false)
+                }
+                is Result.Error -> {
+                    _isFollowLoading.postValue(false)
+                    Log.d("Follow Process", "❌ Error: $result")
+                }
+                is Result.Loading -> Log.d("Follow Process", "⏳ Loading...")
+            }
+        }
+    }
     private val _isUploadingSticker = MutableLiveData(false)
     val isUploadingSticker: LiveData<Boolean> = _isUploadingSticker
 
@@ -103,8 +185,8 @@ class StickerDetailViewModel(
     val packId: LiveData<Int> = _packId
     private val _animated = MutableLiveData(false)
     val animated: LiveData<Boolean> = _animated
-    private val _premium = MutableLiveData(false)
-    val premium: LiveData<Boolean> = _premium
+    private val _premium = MutableLiveData("")
+        val premium: LiveData<String> = _premium
     private val _trusted = MutableLiveData(false)
     val trusted: LiveData<Boolean> = _trusted
     fun getStickerDetail(identifier: Int) {
@@ -125,12 +207,14 @@ class StickerDetailViewModel(
                     _userId.postValue(result.value.userid)
                     _packId.postValue(result.value.identifier)
                     _animated.postValue(result.value.isAnimated)
+                    _premium.postValue(result.value.premium)
                 }
                 is Result.Loading -> Log.d("Sticker Detail", "⏳ Loading...")
                 is Result.Error -> Log.d("Sticker Detail", "❌ Error: $result")
             }
         }
     }
+
 
     private val _rate = MutableLiveData<RateResponse>()
     val rate: LiveData<RateResponse> = _rate

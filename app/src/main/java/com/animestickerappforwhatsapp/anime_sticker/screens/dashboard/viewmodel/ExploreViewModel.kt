@@ -72,7 +72,7 @@ class ExploreViewModel(
                 }
 
                 is Result.Error -> {
-                    Log.d("User Following", "❌ Error: $result")
+                    Log.d("User Following", "❌ Error: ${result.throwable}")
                 }
             }
         }

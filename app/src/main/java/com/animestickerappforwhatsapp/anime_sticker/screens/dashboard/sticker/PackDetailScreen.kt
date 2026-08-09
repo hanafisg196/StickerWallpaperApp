@@ -3,6 +3,7 @@ package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +18,7 @@ import com.animestickerappforwhatsapp.anime_sticker.component.StickerPackCard
 import com.animestickerappforwhatsapp.anime_sticker.component.stickerPackPagingItems
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.PackDetailViewModel
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobCardBanner
 import org.koin.androidx.compose.koinViewModel
 
 
@@ -46,7 +48,18 @@ fun PackDetailScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item { Spacer(Modifier.height(22.dp)) }
-            stickerPackPagingItems(data = packList) {
+            stickerPackPagingItems(
+                data = packList,
+                adInterval = 3,
+                adContent = {
+                    AdMobCardBanner(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        heightDp = 330
+                    )
+                }
+            ) {
                 StickerPackCard(
                     navController = navController,
                     pack = it as com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack

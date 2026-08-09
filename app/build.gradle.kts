@@ -44,8 +44,10 @@ android {
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.ads.mobile.sdk)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.compose.runtime.livedata)
@@ -54,6 +56,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -101,12 +105,13 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.2.1")
 
     implementation("com.airbnb.android:lottie-compose:6.7.1")
-
+    implementation("com.google.code.gson:gson:2.14.0")
     // build.gradle.kts (module :app)
     implementation("com.vanniktech:android-image-cropper:4.7.0")
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.2.1")
 
     //Google Sing In
     implementation("androidx.credentials:credentials:1.6.0")

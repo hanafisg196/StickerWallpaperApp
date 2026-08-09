@@ -1,6 +1,7 @@
 package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,7 +32,9 @@ import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.TextPrima
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTopBar(
-    title : String
+    title: String,
+    onSearch: () -> Unit = {},
+    onPremium: () -> Unit = {}
 ) {
     CenterAlignedTopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
@@ -41,18 +44,10 @@ fun AppTopBar(
             titleContentColor = TextPrimary,
             actionIconContentColor = Color.Unspecified
         ),
-        navigationIcon = {
-            IconButton(onClick = {}) {
-                Icon(Icons.Filled.Menu, contentDescription = "Menu", tint = TextPrimary)
-            }
-        },
         title = {
             Text(title, fontWeight = FontWeight.SemiBold, fontSize = 20.sp)
         },
         actions = {
-            IconButton(onClick = {}) {
-                Icon(Icons.Filled.Search, contentDescription = "Cari", tint = TextPrimary)
-            }
             Box(
                 modifier = Modifier
                     .padding(end = 8.dp)
@@ -60,7 +55,8 @@ fun AppTopBar(
                     .clip(CircleShape)
                     .background(
                         Brush.linearGradient(listOf(AccentPink, Color(0xFFFFA75C)))
-                    ),
+                    )
+                    .clickable { onPremium() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

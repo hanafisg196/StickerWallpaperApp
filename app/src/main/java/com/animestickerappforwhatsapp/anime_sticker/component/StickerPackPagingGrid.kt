@@ -1,6 +1,5 @@
 package com.animestickerappforwhatsapp.anime_sticker.component
 
-
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -15,21 +14,10 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.animestickerappforwhatsapp.anime_sticker.ui.components.EmptyData
 
-/**
- * Menampilkan sticker pack dengan paging, langsung sebagai item-item
- * di dalam LazyListScope milik pemanggil (bukan LazyColumn sendiri),
- * supaya tidak nested-scroll saat digabung dengan section lain.
- *
- * Pemakaian di dalam LazyColumn:
- * LazyColumn {
- *     item { StickerSlide(...) }
- *     stickerPackPagingItems(data = stickerPacks) { pack ->
- *         StickerPackCard(pack = pack)
- *     }
- * }
- */
 fun <T : Any> LazyListScope.stickerPackPagingItems(
     data: LazyPagingItems<T>,
+    adInterval: Int = 0, // 0 = tidak ada ad, isi misal 6 buat tiap 6 item
+    adContent: (@Composable () -> Unit)? = null,
     content: @Composable (T) -> Unit
 ) {
     val loadState = data.loadState
@@ -66,9 +54,26 @@ fun <T : Any> LazyListScope.stickerPackPagingItems(
         }
 
         else -> {
-            items(data.itemCount) { index ->
+            for (index in 0 until data.itemCount) {
                 val item = data[index]
-                item?.let { content(it) }
+                item?.let {
+                    item(
+                        key = "pack_${it.hashCode()}", // idealnya pakai id asli, misal it.id
+                        contentType = "pack"
+                    ) {
+                        content(it)
+                    }
+                }
+
+                val position = index + 1
+                if (adInterval > 0 && adContent != null && position % adInterval == 0) {
+                    item(
+                        key = "ad_$position",
+                        contentType = "ad"
+                    ) {
+                        adContent()
+                    }
+                }
             }
 
             when (loadState.append) {
@@ -108,3 +113,4 @@ private fun StickerPackErrorView(
 ) {
     EmptyData()
 }
+

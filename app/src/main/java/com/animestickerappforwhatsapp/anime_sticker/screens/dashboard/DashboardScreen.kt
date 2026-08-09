@@ -21,6 +21,7 @@ import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.Ex
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.HomeScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.UserProfileScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.DashboardViewModel
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperScreen
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -62,7 +63,9 @@ fun DashboardScreen(
                 .padding(padding)
         ) { page ->
             when (page) {
-                0 -> WallpaperScreen()
+                0 -> WallpaperScreen(
+                    navController = navController,
+                )
                 1 -> HomeScreen(
                     navController = navController,
                     dashboardViewModel = viewModel

@@ -15,9 +15,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DashboardScreen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.SearchWallpaperScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.PackDetailScreen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.ProfilePackScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.StickerPackScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.UploadScreen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperByCategoryScreen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperByTagScreen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperDetailScreen
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
 
 @Composable
@@ -32,13 +37,13 @@ fun NavigationStack () {
             startDestination = Screen.DashboardScreen,
             enterTransition = {
                 slideInHorizontally(
-                    initialOffsetX = { it }, // pakai lebar container, bukan angka fix
+                    initialOffsetX = { it },
                     animationSpec = tween(300, easing = FastOutSlowInEasing)
                 ) + fadeIn(animationSpec = tween(300))
             },
             exitTransition = {
                 slideOutHorizontally(
-                    targetOffsetX = { -it / 4 }, // parallax dikit biar smooth, ga full ilang
+                    targetOffsetX = { -it / 4 },
                     animationSpec = tween(300, easing = FastOutSlowInEasing)
                 ) + fadeOut(animationSpec = tween(300))
             },
@@ -73,12 +78,50 @@ fun NavigationStack () {
                 PackDetailScreen(
                     navController = navController,
                     category = args.category,
-                    title = args.title
+                    title = args.title,
                 )
             }
             composable<Screen.UploadScreen> {
                 UploadScreen(
                     navController = navController
+                )
+            }
+            composable<Screen.ProfilePackScreen> {
+                val args = it.toRoute<Screen.ProfilePackScreen>()
+                ProfilePackScreen(
+                    navController = navController,
+                    userId = args.userId,
+                    userName = args.userName,
+                    avatar = args.avatar,
+                    publisher = args.publisher
+                )
+            }
+            composable<Screen.SearchWallpaperScreen> {
+                SearchWallpaperScreen(
+                    navController = navController
+                )
+            }
+            composable<Screen.WallpaperDetailScreen> {
+                val args = it.toRoute<Screen.WallpaperDetailScreen>()
+                WallpaperDetailScreen(
+                    navController = navController,
+                    id = args.id,
+                    initialThumbnailUrl = args.thumbnailUrl
+                )
+            }
+            composable<Screen.WallpaperByCategoryScreen> {
+                val args = it.toRoute<Screen.WallpaperByCategoryScreen>()
+                WallpaperByCategoryScreen(
+                    navController = navController,
+                    id = args.id,
+                    page = args.page
+                )
+            }
+            composable<Screen.WallpaperByTagScreen> {
+                val args = it.toRoute<Screen.WallpaperByTagScreen>()
+                WallpaperByTagScreen(
+                    navController = navController,
+                    tagName = args.tagName
                 )
             }
 

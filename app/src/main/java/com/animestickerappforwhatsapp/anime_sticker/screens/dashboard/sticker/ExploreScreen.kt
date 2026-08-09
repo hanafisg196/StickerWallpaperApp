@@ -66,6 +66,7 @@ import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.SurfaceCard
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.TextPrimary
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.TextSecondary
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobCardBanner
 import com.pixplicity.easyprefs.library.Prefs
 import org.koin.androidx.compose.koinViewModel
 
@@ -82,10 +83,12 @@ fun ExploreScreen(
     val userFollowing by viewModel.userFollowing.observeAsState(initial = emptyList())
     val isCategoriesLoading by viewModel.isCategoriesLoading.observeAsState(initial = false)
     val isStoriesLoading by viewModel.isStoriesLoading.observeAsState(initial = false)
-    val profileId = Prefs.getInt("ID_USER")
+    val profileId = Prefs.getInt("ID_USER", 0)
 
     LaunchedEffect(profileId) {
-        viewModel.getFollowing(profileId)
+        if (profileId != 0) {
+            viewModel.getFollowing(profileId)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -126,7 +129,10 @@ fun ExploreScreen(
                         if (userFollowing.isEmpty()) {
                             EmptyFollowingState()
                         } else {
-                            CreatorStoriesRow(userFollow = userFollowing)
+                            CreatorStoriesRow(
+                                navController = navController,
+                                userFollow = userFollowing
+                            )
                         }
                     }
 
@@ -151,7 +157,18 @@ fun ExploreScreen(
                         SectionHeader(eyebrow = "Search : $searchQuery", title = "Search Sticker", showSeeAll = false)
                         Spacer(Modifier.height(16.dp))
                     }
-                    stickerPackPagingItems(data = searchPacks) {
+                    stickerPackPagingItems(
+                        data = searchPacks,
+                        adInterval = 3,
+                        adContent = {
+                            AdMobCardBanner(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                heightDp = 330
+                            )
+                        }
+                    ) {
                         StickerPackCard(
                             navController = navController,
                             pack = it as com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack
@@ -163,10 +180,23 @@ fun ExploreScreen(
                         SectionHeader(eyebrow = "TRENDING NOW", title = "Popular Sticker", showSeeAll = false)
                         Spacer(Modifier.height(16.dp))
                     }
-                    stickerPackPagingItems(data = popularPacks) {
+                    stickerPackPagingItems(
+                        data = popularPacks,
+                        adInterval = 3,
+                        adContent = {
+                            AdMobCardBanner(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                heightDp = 330
+                            )
+                        }
+
+                    ) {
                         StickerPackCard(
                             navController = navController,
-                            pack = it as com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack
+                            pack = it as com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack,
+
                         )
                         Spacer(Modifier.height(14.dp))
                     }
@@ -269,7 +299,7 @@ private fun ExploreSearchBar(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
-                    onQueryChange(localText) // trigger saat tombol search ditekan
+                    onQueryChange(localText)
                 },
             contentAlignment = Alignment.Center
         ) {
@@ -284,13 +314,20 @@ private fun ExploreSearchBar(
 }
 
 @Composable
-private fun CreatorStoriesRow(userFollow:  List<UserFollow>) {
+private fun CreatorStoriesRow(
+    navController: NavController,
+    userFollow:  List<UserFollow>
+) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         items(userFollow) { item ->
-            CreatorStoryItem(item)
+            CreatorStoryItem(
+                navController = navController,
+                userFollow = item
+
+            )
         }
     }
 }
@@ -308,7 +345,10 @@ private fun gradientForUser(id: Int): List<Color> {
     return gradientPalette[index]
 }
 @Composable
-private fun CreatorStoryItem(userFollow: UserFollow) {
+private fun CreatorStoryItem(
+    navController: NavController,
+    userFollow: UserFollow
+) {
     val gradient = remember(userFollow.id) { gradientForUser(userFollow.id) }
     val hasNewUpload = true
 
@@ -340,7 +380,12 @@ private fun CreatorStoryItem(userFollow: UserFollow) {
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {
-                        // TODO: navigate to story detail
+                        navController.navigate(Screen.ProfilePackScreen(
+                            userFollow.id,
+                            userFollow.name,
+                            userFollow.image,
+                            )
+                        )
                     }
             )
 

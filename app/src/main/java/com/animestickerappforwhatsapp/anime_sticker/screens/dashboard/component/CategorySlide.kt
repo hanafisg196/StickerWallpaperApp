@@ -1,4 +1,4 @@
-package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.baner
+package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

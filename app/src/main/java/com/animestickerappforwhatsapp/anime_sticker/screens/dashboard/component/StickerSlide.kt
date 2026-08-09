@@ -1,6 +1,7 @@
-package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.baner
+package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +41,7 @@ import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.AccentPin
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.TextSecondary
 
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun StickerSlide(
     navController: NavController,

@@ -14,7 +14,7 @@ object AppColors {
     val AccentTeal = Color(0xFF34D1C5)
     val AccentBlue = Color(0xFF5C7CFF)
     val AccentOrange = Color(0xFFFFA75C)
-
+    val AccentColor = Color(0xFF7C6CF6)
     // Text
     val TextPrimary = Color(0xFFF5F3FA)
     val TextSecondary = Color(0xFFA9A3BE)

@@ -5,17 +5,23 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.animestickerappforwhatsapp.anime_sticker.data.model.AddRateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Category
+import com.animestickerappforwhatsapp.anime_sticker.data.model.FollowResponse
+import com.animestickerappforwhatsapp.anime_sticker.data.model.MeResponse
+import com.animestickerappforwhatsapp.anime_sticker.data.model.RandomWallpaperTag
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RateResponse
-import com.animestickerappforwhatsapp.anime_sticker.data.model.RegisterResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RegisterResult
-
+import com.animestickerappforwhatsapp.anime_sticker.data.model.ReportStickerResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Slide
 import com.animestickerappforwhatsapp.anime_sticker.data.model.StickerDetail
 import com.animestickerappforwhatsapp.anime_sticker.data.model.TokenResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.UploadPackResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.UserFollow
+import com.animestickerappforwhatsapp.anime_sticker.data.model.Wallpaper
+import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperSlide
+import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperTags
 import com.animestickerappforwhatsapp.anime_sticker.data.model.toRegisterResult
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.addRate
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.doFollow
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.editToken
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getCategoryAll
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getCategoryPopular
@@ -26,14 +32,30 @@ import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.g
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getPacksByMe
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getPacksByUser
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getRate
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getSearchWallpaper
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getSlide
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getStickerDetail
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getUser
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaper
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaperByCategories
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaperCategories
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaperLatest
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaperPopular
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaperPremium
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaperRandom
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaperRandomTag
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaperSlide
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaperTag
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getWallpaperTags
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.packDownload
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.register
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.reportSticker
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.uploadPack
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.NextPageAwarePagingSource
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.PagedResult
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.Result
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ResultPagingSource
-
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.map
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.Flow
 import java.io.File
@@ -112,6 +134,7 @@ class NetworkRepository(
             }
         }
     ).flow
+
     fun getPacksByMe(userId: Int): Flow<PagingData<Any>> = Pager(
         config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
         pagingSourceFactory = {
@@ -149,4 +172,128 @@ class NetworkRepository(
             license,
             categories
         )
+    suspend fun doFollow(
+        user: Int,
+        follower: Int,
+        key : String
+    ): Result<FollowResponse> =
+        httpClient.doFollow(
+            user,
+            follower,
+            key
+        )
+    suspend fun getUser(
+        user: Int,
+        me: Int,
+    ): Result<MeResponse> =
+        httpClient.getUser(
+            user,
+            me,
+        )
+    suspend fun reportSticker(
+        email: String,
+        name: String,
+        message: String,
+    ): Result<ReportStickerResponse> =
+        httpClient.reportSticker(
+            email,
+            name,
+            message,
+        )
+
+    suspend fun wallpaperSlide(): Result<List<WallpaperSlide>> = httpClient.getWallpaperSlide()
+
+    fun getWallpaperCategories(): Flow<PagingData<Any>> = Pager(
+        config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
+        pagingSourceFactory = {
+            ResultPagingSource { page, _ ->
+                httpClient.getWallpaperCategories(page).map { it.data }
+            }
+        }
+    ).flow
+
+    fun getWallpaperTags(): Flow<PagingData<Any>> = Pager(
+        config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
+        pagingSourceFactory = {
+            ResultPagingSource { page, _ ->
+                httpClient.getWallpaperTags(page).map { it.data }
+            }
+        }
+    ).flow
+    fun wallpaperLatest(): Flow<PagingData<Any>> = Pager(
+        config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
+        pagingSourceFactory = {
+            NextPageAwarePagingSource { page, _ ->
+                httpClient.getWallpaperLatest(page).map {
+                    PagedResult(items = it.data, hasNextPage = it.nextPageUrl != null)
+                }
+            }
+        }
+    ).flow
+
+    suspend fun wallpaperDetail(id : Int): Result<Wallpaper> =
+        httpClient.getWallpaper(id)
+
+    fun wallpaperByCategories(id: Int): Flow<PagingData<Any>> = Pager(
+        config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
+        pagingSourceFactory = {
+            NextPageAwarePagingSource { page, _ ->
+                httpClient.getWallpaperByCategories(page, id).map {
+                    PagedResult(items = it.data, hasNextPage = it.nextPageUrl != null)
+                }
+            }
+        }
+    ).flow
+    fun wallpaperByTag(tagName: String): Flow<PagingData<Any>> = Pager(
+        config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
+        pagingSourceFactory = {
+            NextPageAwarePagingSource { page, _ ->
+                httpClient.getWallpaperTag(page, tagName).map {
+                    PagedResult(items = it.data, hasNextPage = it.nextPageUrl != null)
+                }
+            }
+        }
+    ).flow
+    fun wallpaperSearch(search: String): Flow<PagingData<Any>> = Pager(
+        config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
+        pagingSourceFactory = {
+            NextPageAwarePagingSource { page, _ ->
+                httpClient.getSearchWallpaper(search, page - 1).map {
+                    PagedResult(items = it.data, hasNextPage = it.nextPageUrl != null)
+                }
+            }
+        }
+    ).flow
+    suspend fun wallpaperRandomTag(): Result<List<RandomWallpaperTag>> = httpClient.getWallpaperRandomTag()
+    fun wallpaperRandom(): Flow<PagingData<Any>> = Pager(
+        config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
+        pagingSourceFactory = {
+            NextPageAwarePagingSource { page, _ ->
+                httpClient.getWallpaperRandom(page).map {
+                    PagedResult(items = it.data, hasNextPage = it.nextPageUrl != null)
+                }
+            }
+        }
+    ).flow
+    fun wallpaperPremium(): Flow<PagingData<Any>> = Pager(
+        config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
+        pagingSourceFactory = {
+            NextPageAwarePagingSource { page, _ ->
+                httpClient.getWallpaperPremium(page).map {
+                    PagedResult(items = it.data, hasNextPage = it.nextPageUrl != null)
+                }
+            }
+        }
+    ).flow
+    fun wallpaperPopular(): Flow<PagingData<Any>> = Pager(
+        config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
+        pagingSourceFactory = {
+            NextPageAwarePagingSource { page, _ ->
+                httpClient.getWallpaperPopular(page).map {
+                    PagedResult(items = it.data, hasNextPage = it.nextPageUrl != null)
+                }
+            }
+        }
+    ).flow
+
 }

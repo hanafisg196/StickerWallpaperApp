@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -148,3 +149,71 @@ fun CreatorStoryShimmer(
     }
 }
 
+@Composable
+fun ProfileHeaderShimmer() {
+    val shimmerBrush = rememberShimmerBrush()
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(90.dp)
+                    .clip(CircleShape)
+                    .background(shimmerBrush)
+            )
+
+            Spacer(Modifier.width(18.dp))
+            Column {
+                Box(
+                    modifier = Modifier
+                        .height(18.dp)
+                        .width(120.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(shimmerBrush)
+                )
+
+                Spacer(Modifier.height(18.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ProfileCountShimmer()
+                    ProfileCountShimmer()
+                    ProfileCountShimmer()
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(shimmerBrush)
+        )
+    }
+}
+
+@Composable
+private fun ProfileCountShimmer() {
+    val shimmerBrush = rememberShimmerBrush()
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .height(18.dp)
+                .width(28.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(shimmerBrush)
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .height(14.dp)
+                .width(52.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(shimmerBrush)
+        )
+    }
+}

@@ -812,14 +812,14 @@ private fun ImageActionBottomSheet(
             Spacer(Modifier.height(18.dp))
 
             Text(
-                text = if (isProcessing) "Sedang menghapus background..." else "Edit gambar ini dulu, yuk",
+                text = if (isProcessing) "Removing background..." else "Let's edit this image first.",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (isProcessing) "Ini butuh beberapa detik" else "Pilih salah satu opsi di bawah",
+                text = if (isProcessing) "This takes a few seconds" else "Select one of the options below",
                 fontSize = 12.sp,
                 color = Color.White.copy(alpha = 0.5f)
             )
@@ -833,21 +833,21 @@ private fun ImageActionBottomSheet(
                 ActionOptionCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Outlined.Crop,
-                    label = "Crop Bulat",
+                    label = "Crop Circle",
                     enabled = !isProcessing,
                     onClick = { onActionSelected(ImageAction.CROP_CIRCLE) }
                 )
                 ActionOptionCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Outlined.CropFree,
-                    label = "Crop Kotak",
+                    label = "Crop Box",
                     enabled = !isProcessing,
                     onClick = { onActionSelected(ImageAction.CROP_SQUARE) }
                 )
                 ActionOptionCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Outlined.AutoFixHigh,
-                    label = "Hapus BG",
+                    label = "Remove Background",
                     enabled = !isProcessing,
                     onClick = { onActionSelected(ImageAction.REMOVE_BACKGROUND) }
                 )

@@ -1,4 +1,4 @@
-package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker
+package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -46,7 +46,9 @@ class LoginViewModel(
                 .getOrDefault("")
         }
     }
-
+    fun consumeLoginSuccess() {
+        _uiState.update { it.copy(loginSuccess = false) }
+    }
     fun onPrivacyCheckedChange(checked: Boolean) {
         _uiState.update { it.copy(privacyAccepted = checked) }
     }
@@ -140,7 +142,9 @@ class LoginViewModel(
     fun consumeError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
-
+    fun resetLoginState() {
+        _uiState.update { it.copy(loginSuccess = false, step = LoginStep.ChooseMethod) }
+    }
     companion object {
         private const val DEFAULT_AVATAR =
             "https://lh3.googleusercontent.com/-XdUIqdMkCWA/AAAAAAAAAAI/AAAAAAAAAAA/4252rscbv5M/photo.jpg"

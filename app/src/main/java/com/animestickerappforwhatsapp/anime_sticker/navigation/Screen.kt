@@ -4,6 +4,23 @@ import kotlinx.serialization.Serializable
 
 sealed interface Screen {
 
+
+    @Serializable
+    data class WallpaperByTagScreen(
+        val tagName : String
+    ) : Screen
+    @Serializable
+    data class WallpaperByCategoryScreen(
+        val id: Int,
+        val page  : String
+    ) : Screen
+    @Serializable
+    data class WallpaperDetailScreen(
+        val id: Int,
+        val thumbnailUrl  : String
+    ) : Screen
+    @Serializable
+    data object SearchWallpaperScreen : Screen
     @Serializable
     data object UploadScreen : Screen
     @Serializable
@@ -18,5 +35,11 @@ sealed interface Screen {
     ) : Screen
     @Serializable
     data object DashboardScreen : Screen
-
+    @Serializable
+    data class ProfilePackScreen(
+        val userId: Int,
+        val userName: String,
+        val avatar: String,
+        val publisher: String? = null
+    ) : Screen
 }

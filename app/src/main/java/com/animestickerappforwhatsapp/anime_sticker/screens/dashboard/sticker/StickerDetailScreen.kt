@@ -2,6 +2,7 @@ package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.animation.animateContentSize
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -35,7 +37,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.StarHalf
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
@@ -45,13 +46,19 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Whatsapp
+import androidx.compose.material.icons.outlined.RemoveRedEye
+import androidx.compose.material.icons.outlined.Wallpaper
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -61,6 +68,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +78,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -86,11 +95,16 @@ import com.animestickerappforwhatsapp.anime_sticker.component.ShimmerRateThisPac
 import com.animestickerappforwhatsapp.anime_sticker.component.ShimmerStatsRow
 import com.animestickerappforwhatsapp.anime_sticker.component.ShimmerStickerThumbnail
 import com.animestickerappforwhatsapp.anime_sticker.component.ShimmerUsersRateCard
+import com.animestickerappforwhatsapp.anime_sticker.data.model.FavoritePack
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.averageRate
 import com.animestickerappforwhatsapp.anime_sticker.data.model.starCount
 import com.animestickerappforwhatsapp.anime_sticker.data.model.totalReviews
+import com.animestickerappforwhatsapp.anime_sticker.navigation.Screen
 import com.animestickerappforwhatsapp.anime_sticker.provider.addStickerPackToWhatsApp
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.PremiumDialog
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.StickerDetailViewModel
+import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDarkSecondary
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.CardDark
@@ -101,17 +115,20 @@ import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.PinkAccen
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.PinkAccentBright
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.PurpleAccent
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.TextGray
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdManager
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobBanner
+import com.animestickerappforwhatsapp.anime_sticker.utils.BannerSize
+import com.animestickerappforwhatsapp.anime_sticker.utils.FavoriteManager
+import com.animestickerappforwhatsapp.anime_sticker.utils.findActivity
+import com.pixplicity.easyprefs.library.Prefs
 import org.koin.androidx.compose.koinViewModel
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material.icons.filled.Whatsapp
-import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.StickerDetailViewModel
 
 
 private val ScreenGradient = Brush.verticalGradient(
     colors = listOf( BgDarkSecondary, BgDark)
 )
 
-private val HeroGradient = Brush.linearGradient(
+val HeroGradient = Brush.linearGradient(
     colors = listOf(PurpleAccent, PinkAccent),
     start = Offset(0f, 0f),
     end = Offset(300f, 300f)
@@ -128,9 +145,29 @@ fun StickerPackScreen(
     identifier: Int,
     viewModel: StickerDetailViewModel = koinViewModel(),
 ) {
+    var isFavorite by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val activity = context as? Activity
     val rateSubmittedEvent: String? by viewModel.rateSubmittedEvent.observeAsState("")
+    val isFollowing by viewModel.isFollowing.observeAsState(false)
+    val isFollowLoading by viewModel.isFollowLoading.observeAsState(false)
+    var showLoginDialog by rememberSaveable { mutableStateOf(false) }
+    DialogLogin(
+        show = showLoginDialog,
+        onDismiss = {
+            showLoginDialog = false
+        },
+    )
+    var showPremium by rememberSaveable { mutableStateOf(false) }
+    PremiumDialog(
+        show = showPremium,
+        onDismiss = { showPremium = false },
+        onBuy = { plan ->
+            showPremium = false
+        },
+        onContact = {
+        }
+    )
     LaunchedEffect(rateSubmittedEvent) {
         if (!rateSubmittedEvent.isNullOrBlank()) {
             rateSubmittedEvent?.let { message ->
@@ -140,6 +177,7 @@ fun StickerPackScreen(
     }
     LaunchedEffect(identifier) {
         viewModel.getStickerDetail(identifier)
+        isFavorite = FavoriteManager.isFavorite(identifier)
     }
     val addToWhatsAppState by viewModel.addToWhatsAppState.observeAsState(
         StickerDetailViewModel.AddToWhatsAppState.Idle
@@ -161,7 +199,6 @@ fun StickerPackScreen(
     }
     val isPackLoading: Boolean by viewModel.isPackLoading.observeAsState(initial = false)
     val isRateLoading: Boolean by viewModel.isRateLoading.observeAsState(initial = false)
-
     val title: String by viewModel.title.observeAsState(initial = "")
     val username: String by viewModel.username.observeAsState(initial = "")
     val publisher: String by viewModel.publisher.observeAsState(initial = "")
@@ -173,16 +210,36 @@ fun StickerPackScreen(
     val stickerThumb: String by viewModel.stickerThumb.observeAsState(initial = "")
     val userId: String by viewModel.userId.observeAsState(initial = "")
     val packId: Int by viewModel.packId.observeAsState(initial = 0)
+    val packTypeStatus: String by viewModel.premium.observeAsState(initial = "")
+    val isPremium = packTypeStatus.trim().equals("true", ignoreCase = true)
     val isAnimated: Boolean by viewModel.animated.observeAsState(initial = false)
 
-    Log.d("user Id", userId)
-
+    LaunchedEffect(userId) {
+        val id = userId.toIntOrNull() ?: return@LaunchedEffect
+        viewModel.fetchFollowStatus(id)
+    }
     LaunchedEffect(userId, identifier) {
         if (userId.isNotBlank()) {
             viewModel.getRate(userId, identifier)
         }
     }
-
+    var showInfoDialog by rememberSaveable { mutableStateOf(false) }
+    var showReportDialog by rememberSaveable { mutableStateOf(false) }
+    DialogInfoPack(
+        show = showInfoDialog,
+        onDismiss = {
+            showInfoDialog = false
+        },
+    )
+    DialogReport(
+        viewmodel = viewModel,
+        show = showReportDialog,
+        onDismiss = {
+            showReportDialog = false
+        },
+        packName = title,
+        packId = packId.toString()
+    )
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
@@ -190,15 +247,51 @@ fun StickerPackScreen(
                 navController = navController,
                 pageName = title
             ) {
-                IconButton(onClick = { /* show info */ }) {
-                    Icon(Icons.Default.Info, contentDescription = null, tint = Color.White)
+                if (isPackLoading){
+                    Box(
+                        modifier = Modifier.size(48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White
+                        )
+                    }
+                } else {
+                    IconButton(onClick = {
+                        showReportDialog = true
+                    }) {
+                        Icon(Icons.Default.Info, contentDescription = null, tint = Color.White)
+                    }
                 }
             }
         },
         bottomBar = { StickerBottomBar(
             viewModel = viewModel,
             id = packId,
-            isPreparing = addToWhatsAppState is StickerDetailViewModel.AddToWhatsAppState.Preparing
+            isPreparing = addToWhatsAppState is StickerDetailViewModel.AddToWhatsAppState.Preparing,
+            packName = title,
+            isFavorite = isFavorite,
+            isPremium = isPremium,
+            isPackLoading = isPackLoading,
+            onFavoriteToggle = {
+                if (packId != 0) {
+                    val favoritePack = FavoritePack(
+                        id = packId,
+                        title = title,
+                        username = username,
+                        thumbnails = stickers.take(6).map { it.imageFileThumb },
+                        downloads = downloads,
+                        size = sizes,
+                        createdAgo = created
+                    )
+                    isFavorite = FavoriteManager.toggleFavorite(favoritePack)
+                }
+            },
+            onRemoveAdsClick = {
+               showPremium = true
+            }
         ) }
     ) { padding ->
         Box(
@@ -259,7 +352,21 @@ fun StickerPackScreen(
                             Spacer(Modifier.height(16.dp))
                             ShimmerRateThisPackCard()
                         } else {
-                            AuthorRow(userName = username, userImageUrl = avatar, publisher = publisher)
+                            AuthorRow(
+                                navController = navController,
+                                userName = username,
+                                userImageUrl = avatar,
+                                publisher = publisher,
+                                isFollowing = isFollowing,
+                                isFollowLoading = isFollowLoading,
+                                onFollowClick = {
+                                    if (Prefs.getBoolean("LOGGED")){
+                                        viewModel.doFollow(userId.toInt())
+                                    } else {
+                                        showLoginDialog = true
+                                    } },
+                                userId = userId
+                            )
                             Spacer(Modifier.height(16.dp))
                             RateThisPackCard(
                                 onRateSelected = { stars ->
@@ -278,6 +385,7 @@ fun StickerPackScreen(
                             UsersRateCard(viewModel = viewModel)
                         }
                         Spacer(Modifier.height(24.dp))
+                        AdMobBanner(modifier = Modifier.fillMaxWidth(), size = BannerSize.ADAPTIVE_LARGE)
                     }
                 }
             }
@@ -378,7 +486,7 @@ private fun PackStatsRow(
 }
 
 @Composable
-private fun StatChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+fun StatChip(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -444,13 +552,17 @@ private fun StickerThumbnail(
 }
 @Composable
 private fun AuthorRow(
+    navController: NavController,
     userName: String,
     userImageUrl: String,
     publisher: String,
     isFollowing: Boolean = false,
+    isFollowLoading: Boolean = false,
     onFollowClick: () -> Unit = {},
-    onMoreClick: () -> Unit = {}
+    onMoreClick: () -> Unit = {},
+    userId : String
 ) {
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -458,6 +570,14 @@ private fun AuthorRow(
             .clip(RoundedCornerShape(16.dp))
             .background(CardDark)
             .padding(12.dp)
+            .clickable{
+                navController.navigate(Screen.ProfilePackScreen(
+                    userId.toInt(),
+                    userName,
+                    userImageUrl,
+                    )
+                )
+            }
     ) {
         Box(
             modifier = Modifier
@@ -487,16 +607,28 @@ private fun AuthorRow(
         }
         Button(
             onClick = onFollowClick,
-            colors = ButtonDefaults.buttonColors(containerColor = GreenAccent),
+            enabled = !isFollowLoading,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = GreenAccent,
+                disabledContainerColor = GreenAccent.copy(alpha = 0.6f)
+            ),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
             shape = RoundedCornerShape(50)
         ) {
-            Text(
-                if (isFollowing) "FOLLOWING" else "FOLLOW",
-                color = BgDark,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
-            )
+            if (isFollowLoading) {
+                CircularProgressIndicator(
+                    color = BgDark,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(14.dp)
+                )
+            } else {
+                Text(
+                    if (isFollowing) "UNFOLLOW" else "FOLLOW",
+                    color = BgDark,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
+            }
         }
         IconButton(onClick = onMoreClick) {
             Icon(Icons.Default.MoreVert, contentDescription = null, tint = TextGray)
@@ -672,76 +804,257 @@ private fun RatingBarLine(stars: Int, percent: Float) {
 @Composable
 private fun StickerBottomBar(
     viewModel: StickerDetailViewModel,
-    id : Int,
-    isPreparing: Boolean = false
+    id: Int,
+    isPreparing: Boolean = false,
+    isPackLoading: Boolean = false,
+    packName: String,
+    isFavorite: Boolean = false,
+    isPremium: Boolean = false,
+    onFavoriteToggle: () -> Unit = {},
+    onRemoveAdsClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    Row(
+    val activity = context.findActivity()
+    val favoriteScale by animateFloatAsState(
+        targetValue = if (isFavorite) 1.2f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "favoriteScale"
+    )
+
+    var isProcessingAd by remember { mutableStateOf(false) }
+    var showPremiumChoiceDialog by remember { mutableStateOf(false) }
+
+    if (isProcessingAd) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+        }
+    }
+
+    if (showPremiumChoiceDialog) {
+        PremiumAdChoiceDialog(
+            title = "Sticker Pack Premium",
+            description = "This sticker pack is exclusive to premium users. Watch a short ad to unlock access, or remove ads forever.",
+            onWatchAd = {
+                showPremiumChoiceDialog = false
+                isProcessingAd = true
+                AdManager.showRewarded(
+                    activity = activity,
+                    onUserEarnedReward = { _, _ ->
+                        isProcessingAd = false
+                        viewModel.addToWhatsApp(context, id)
+                    },
+                    onDismissed = {
+                        isProcessingAd = false
+                    },
+                    onFailedToShow = { errorMsg ->
+                        isProcessingAd = false
+                        Log.e("StickerBottomBar", "Rewarded failed to appear.: $errorMsg")
+                        Toast.makeText(context, "Ads are not yet available; please try again.", Toast.LENGTH_SHORT).show()
+                    }
+                )
+            },
+            onRemoveAds = {
+                showPremiumChoiceDialog = false
+                onRemoveAdsClick()
+            },
+            onDismiss = { showPremiumChoiceDialog = false }
+        )
+    }
+
+    fun requestAddToWhatsApp() {
+        if (isPremium) {
+            showPremiumChoiceDialog = true
+        } else {
+            isProcessingAd = true
+            AdManager.showInterstitial(
+                activity = activity,
+                onDismissed = {
+                    isProcessingAd = false
+                    viewModel.addToWhatsApp(context, id)
+                },
+                onFailedToShow = {
+                    isProcessingAd = false
+                    viewModel.addToWhatsApp(context, id)
+                }
+            )
+        }
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(BgDark)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .height(52.dp)
-                .shadow(10.dp, RoundedCornerShape(14.dp), spotColor = PinkAccent)
-                .clip(RoundedCornerShape(14.dp))
-                .background(ActionButtonGradient)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    enabled = !isPreparing
-                ) {
-                    viewModel.addToWhatsApp(context, id)
-                },
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isPreparing) {
-                    androidx.compose.material3.CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.Whatsapp,
-                        contentDescription = null,
-                        tint = Color.White
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .shadow(10.dp, RoundedCornerShape(14.dp), spotColor = PinkAccent)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(ActionButtonGradient)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        enabled = !isPreparing && !isProcessingAd && !isPackLoading
+                    ) {
+                        requestAddToWhatsApp()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isPreparing || isProcessingAd) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.Whatsapp,
+                            contentDescription = null,
+                            tint = Color.White
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        when {
+                            isPreparing -> "PREPARING..."
+                            isProcessingAd -> "LOADING AD..."
+                            else -> "ADD TO WHATSAPP"
+                        },
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
                 }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    if (isPreparing) "PREPARING..." else "ADD TO WHATSAPP",
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+            }
+            Spacer(Modifier.width(10.dp))
+            IconButton(
+                onClick = {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, packName)
+                        putExtra(
+                            Intent.EXTRA_TEXT,
+                            """
+                    Check out this awesome sticker pack: $packName
+             
+                    https://play.google.com/store/apps/details?id=${context.packageName}
+                    """.trimIndent()
+                        )
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Share"))
+                },
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF2F5BD9))
+            ) {
+                Icon(Icons.Default.Share, contentDescription = null, tint = Color.White)
+            }
+            Spacer(Modifier.width(10.dp))
+            IconButton(
+                onClick = onFavoriteToggle,
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        if (isFavorite) Brush.linearGradient(listOf(PinkAccentBright, PinkAccent))
+                        else SolidColor(Color(0xFF2A2438))
+                    )
+            ) {
+                Icon(
+                    Icons.Default.Favorite,
+                    contentDescription = null,
+                    tint = if (isFavorite) Color.White else TextGray,
+                    modifier = Modifier.scale(favoriteScale)
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
-        IconButton(
-            onClick = {
-
-            },
-            modifier = Modifier
-                .size(52.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF2F5BD9))
-        ) {
-            Icon(Icons.Default.Share, contentDescription = null, tint = Color.White)
-        }
-        Spacer(Modifier.width(10.dp))
-        IconButton(
-            onClick = {},
-            modifier = Modifier
-                .size(52.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Brush.linearGradient(listOf(PinkAccentBright, PinkAccent)))
-        ) {
-            Icon(Icons.Default.Favorite, contentDescription = null, tint = Color.White)
-        }
+        AdMobBanner(modifier = Modifier.fillMaxWidth())
     }
+}
+
+
+
+@Composable
+fun PremiumAdChoiceDialog(
+    title: String,
+    description: String,
+    onWatchAd: () -> Unit,
+    onRemoveAds: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = AppColors.BgDark,
+        shape = RoundedCornerShape(20.dp),
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(AppColors.accentGold.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Wallpaper,
+                    contentDescription = null,
+                    tint = AppColors.accentGold,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+        },
+        title = {
+            Text(
+                text = title,
+                color = AppColors.TextPrimary,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 17.sp
+            )
+        },
+        text = {
+            Text(
+                text = description,
+                color = AppColors.TextSecondary,
+                fontSize = 14.sp
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onWatchAd,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = AppColors.AccentColor)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.RemoveRedEye,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Watch Ad", fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onRemoveAds,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Remove Ads (Upgrade)",
+                    color = AppColors.accentGold,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    )
 }

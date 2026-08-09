@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class FollowResponse(
-    val success: Boolean = false,
-    val message: String? = null,
+    val code: Int,
+    val message: String,
+    val values: List<String> = emptyList()
 )

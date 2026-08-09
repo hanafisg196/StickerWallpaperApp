@@ -1,16 +1,27 @@
 package com.animestickerappforwhatsapp.anime_sticker.data.networking
 
+import android.util.Log
 import com.animestickerappforwhatsapp.anime_sticker.data.model.AddRateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Category
 import com.animestickerappforwhatsapp.anime_sticker.data.model.FollowResponse
+import com.animestickerappforwhatsapp.anime_sticker.data.model.MeResponse
+import com.animestickerappforwhatsapp.anime_sticker.data.model.RandomWallpaperTag
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RegisterResponse
+import com.animestickerappforwhatsapp.anime_sticker.data.model.ReportStickerResponse
+import com.animestickerappforwhatsapp.anime_sticker.data.model.SearchResponses
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Slide
 import com.animestickerappforwhatsapp.anime_sticker.data.model.StickerDetail
 import com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack
 import com.animestickerappforwhatsapp.anime_sticker.data.model.TokenResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.UploadPackResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.UserFollow
+import com.animestickerappforwhatsapp.anime_sticker.data.model.Wallpaper
+import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperCategories
+import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperCategory
+import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperSlide
+import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperTags
+import com.animestickerappforwhatsapp.anime_sticker.data.model.Wallpapers
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.HttpRoutes.ITEM_PURCHASE_CODE
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.HttpRoutes.SECURE_KEY
 
@@ -26,6 +37,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import java.io.File
+import java.net.URLEncoder
 
 
 object ApiService {
@@ -174,7 +186,7 @@ object ApiService {
             MultiPartFormDataContent(
                 formData {
                     append(
-                        "uploaded_file",           // ✅ ganti dari "file"
+                        "uploaded_file",
                         trayFile.readBytes(),
                         Headers.build {
                             append(HttpHeaders.ContentType, "image/webp")
@@ -183,7 +195,7 @@ object ApiService {
                     )
                     stickerFiles.forEachIndexed { index, stickerFile ->
                         append(
-                            "sticker_$index",       // ✅ ganti dari "files", pakai index
+                            "sticker_$index",
                             stickerFile.readBytes(),
                             Headers.build {
                                 append(HttpHeaders.ContentType, "image/webp")
@@ -215,6 +227,96 @@ object ApiService {
     ): Result<FollowResponse> =
         getResults<FollowResponse> {
             url("${HttpRoutes.DO_FOLLOWING}${user}/${follower}/$key/${SECURE_KEY}/${ITEM_PURCHASE_CODE}")
+            method = HttpMethod.Get
+        }
+    suspend fun HttpClient.getUser(
+        user: Int,
+        me: Int,
+    ): Result<MeResponse> =
+        getResults<MeResponse> {
+            url("${HttpRoutes.GET_ME}${user}/${me}/${SECURE_KEY}/${ITEM_PURCHASE_CODE}")
+            method = HttpMethod.Get
+        }
+    suspend fun HttpClient.reportSticker(
+        email: String,
+        name: String,
+        message: String,
+    ) =
+        getResults<ReportStickerResponse> {
+            url("${HttpRoutes.DO_REPORT}${SECURE_KEY}/${ITEM_PURCHASE_CODE}/")
+            method = HttpMethod.Post
+            headers {
+                append(HttpHeaders.Accept, "application/json")
+            }
+            setBody(FormDataContent(Parameters.build {
+                append("email", email)
+                append("name", name)
+                append("message", message)
+
+            }
+            ))
+        }
+    suspend fun HttpClient.getWallpaperSlide(): Result<List<WallpaperSlide>> {
+        return getResults<List<WallpaperSlide>> {
+            url(HttpRoutes.WALLPAPER_SLIDE)
+            method = HttpMethod.Get
+        }
+    }
+    suspend fun HttpClient.getWallpaperCategories(page: Int = 0) =
+        getResults<WallpaperCategories> {
+            url("${HttpRoutes.WALLPAPER_CATEGORIES}?page=${page}")
+            method = HttpMethod.Get
+        }
+    suspend fun HttpClient.getWallpaperTags(page: Int = 0) =
+        getResults<WallpaperTags> {
+            url("${HttpRoutes.WALLPAPER_TAGS}?page=${page}")
+            method = HttpMethod.Get
+        }
+    suspend fun HttpClient.getWallpaperLatest(page: Int = 0) =
+        getResults<Wallpapers> {
+          url("${HttpRoutes.WALLPAPERS_LATEST}?page=${page}")
+            method = HttpMethod.Get
+        }
+    suspend fun HttpClient.getWallpaper(id: Int) =
+        getResults<Wallpaper> {
+            url("${HttpRoutes.WALLPAPER_DETAIL}/${id}")
+            method = HttpMethod.Get
+        }
+    suspend fun HttpClient.getWallpaperByCategories(page: Int = 0, id: Int) =
+        getResults<Wallpapers> {
+            url("${HttpRoutes.WALLPAPER_BY_CATEGORIES}/$id?page=$page")
+            method = HttpMethod.Get
+        }
+    suspend fun HttpClient.getWallpaperTag(page: Int = 0, tagName: String) =
+            getResults<Wallpapers> {
+                url("${HttpRoutes.WALLPAPER_BY_TAG}/$tagName?page=$page")
+                method = HttpMethod.Get
+            }
+    suspend fun HttpClient.getSearchWallpaper(search: String,page: Int = 0) =
+        getResults<SearchResponses> {
+            val encodedSearch = URLEncoder.encode(search, "UTF-8")
+            url("${HttpRoutes.WALLPAPER_BY_SEARCH}?search=$encodedSearch&page=$page")
+            method = HttpMethod.Get
+        }
+    suspend fun HttpClient.getWallpaperRandomTag(): Result<List<RandomWallpaperTag>> {
+        return getResults<List<RandomWallpaperTag>> {
+            url(HttpRoutes.WALLPAPER_RANDOM_TAG)
+            method = HttpMethod.Get
+        }
+    }
+    suspend fun HttpClient.getWallpaperRandom(page: Int = 0) =
+        getResults<Wallpapers> {
+            url("${HttpRoutes.WALLPAPERS_FREE_RANDOM}?page=${page}")
+            method = HttpMethod.Get
+        }
+    suspend fun HttpClient.getWallpaperPremium(page: Int = 0) =
+        getResults<Wallpapers> {
+            url("${HttpRoutes.WALLPAPERS_PREMIUM}?page=${page}")
+            method = HttpMethod.Get
+        }
+    suspend fun HttpClient.getWallpaperPopular(page: Int = 0) =
+        getResults<Wallpapers> {
+            url("${HttpRoutes.WALLPAPERS_POPULAR}?page=${page}")
             method = HttpMethod.Get
         }
 }

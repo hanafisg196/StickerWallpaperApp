@@ -41,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.LoginStep
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.LoginViewModel
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
 import org.koin.androidx.compose.koinViewModel
 
@@ -55,7 +57,10 @@ fun LoginScreen(
     val context = LocalContext.current
 
     LaunchedEffect(state.loginSuccess) {
-        if (state.loginSuccess) onLoginFinished()
+        if (state.loginSuccess){
+            onLoginFinished()
+            viewModel.consumeLoginSuccess()
+        }
     }
 
     state.errorMessage?.let { msg ->

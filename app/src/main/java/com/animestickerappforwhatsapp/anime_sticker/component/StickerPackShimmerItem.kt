@@ -28,10 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.SurfaceCard
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.SurfaceCardAlt
 
-/**
- * Brush shimmer yang bisa dipakai berulang untuk semua placeholder
- * (card, avatar, thumbnail, dsb) biar animasinya seragam & sinkron.
- */
+
 @Composable
 fun rememberShimmerBrush(): Brush {
     val transition = rememberInfiniteTransition(label = "shimmer_transition")

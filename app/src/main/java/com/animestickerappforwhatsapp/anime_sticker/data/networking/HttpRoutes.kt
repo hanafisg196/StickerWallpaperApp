@@ -4,6 +4,8 @@ object HttpRoutes {
     //Sticker Route
     val SECURE_KEY : String  = "hm7237aOxvPxMBYR2ZdYQO0lRubrgvXU"
     var ITEM_PURCHASE_CODE: String = "ITEM_PURCHASE_CODE"
+
+
     var BASE_URL: String? = "https://stik.kyoani-publisher.xyz"
     val API_URL get() = "$BASE_URL/api"
     val SLIDE get() = "${API_URL}/slide/all/${SECURE_KEY}/${ITEM_PURCHASE_CODE}"
@@ -23,18 +25,33 @@ object HttpRoutes {
     val EDIT_TOKEN = "${API_URL}/user/token/"
     val PACK_UPLOAD = "${API_URL}/pack/upload/"
     val DO_FOLLOWING = "${API_URL}/user/follow/"
+    val GET_ME = "${API_URL}/user/get/"
+    val DO_REPORT = "${API_URL}/support/add/"
+
 
 
     //Wallpaper Route
     const val BASE_URL_WP = "https://volt.kyoani-publisher.xyz"
     const val API_WP = "$BASE_URL_WP/api"
-    val SLIDES = "$API_WP/slides"
-    val WALLPAPERS_FREE = "$API_WP/wallpapers/free/new"
-    val WALLPAPERS_FREE_RANDOM  = "$API_WP/wallpapers/free/random"
-    val WALLPAPERS_PREMIUM = "$API_WP/wallpapers/premium/new"
-    val WALLPAPERS_PREMIUM_RANDOM = "$API_WP/wallpapers/premium/random"
-    val IMAGE_URL get() = "$API_WP/storage/"
-    val IMAGE_GET get() = "$API_WP/get/"
+    val IMAGE_URL get() = "${BASE_URL_WP}/storage/"
+    val IMAGE_GET get() = "${API_URL}/get/"
+    val IMGBB_URL get() = "https://i.ibb.co/"
+    val IMGUR_URL get() = "https://i.imgur.com/"
+
+     val WALLPAPER_DETAIL get()  = "$API_WP/wallpaper"
+     val WALLPAPER_SLIDE get() = "$API_WP/slides"
+     val WALLPAPER_CATEGORIES get() = "$API_WP/collection/all"
+     val WALLPAPER_TAGS get() = "$API_WP/tags/all"
+     val WALLPAPERS_LATEST get() = "$API_WP/wallpapers/free/new"
+     val WALLPAPER_BY_CATEGORIES get()  = "$API_WP/collection/wallpapers/free"
+     val WALLPAPER_BY_TAG get()  = "$API_WP/wallpapers/tag"
+     val WALLPAPER_BY_SEARCH get()  = "$API_WP/search"
+     val WALLPAPER_RANDOM_TAG get()  = "$API_WP/random/tag"
+
+    val WALLPAPERS_FREE_RANDOM get()   = "$API_WP/wallpapers/free/random"
+    val WALLPAPERS_PREMIUM get()  = "$API_WP/wallpapers/premium/new"
+    val WALLPAPERS_POPULAR get()  = "$API_WP/wallpapers/popular"
+
 
 
 
