@@ -1,5 +1,6 @@
 package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import com.animestickerappforwhatsapp.anime_sticker.data.model.Wallpaper
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.HttpRoutes
 import com.animestickerappforwhatsapp.anime_sticker.navigation.Screen
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.bgSurfaceRaised
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdManager
 
 
 @Composable
@@ -47,6 +49,8 @@ fun WallpaperCard(
     navController: NavController,
     wallpaper: Wallpaper
 ) {
+    val context = LocalContext.current
+    val activity = context as Activity
     val thumb = HttpRoutes.IMAGE_URL + wallpaper.thumbUrl
     Box(
         modifier = Modifier
@@ -54,6 +58,7 @@ fun WallpaperCard(
             .aspectRatio(0.62f)
             .clip(RoundedCornerShape(20.dp))
             .clickable {
+                AdManager.registerClickAndMaybeShowInterstitial(activity)
                 navController.navigate(Screen.WallpaperDetailScreen(
                     wallpaper.id,
                     wallpaper.thumbUrl

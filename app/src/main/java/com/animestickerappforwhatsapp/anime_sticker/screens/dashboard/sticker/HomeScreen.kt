@@ -1,5 +1,9 @@
 package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker
 
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,14 +19,18 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -30,28 +38,45 @@ import com.animestickerappforwhatsapp.anime_sticker.component.CategorySlideShimm
 import com.animestickerappforwhatsapp.anime_sticker.component.StickerPackCard
 import com.animestickerappforwhatsapp.anime_sticker.component.StickerSlideShimmer
 import com.animestickerappforwhatsapp.anime_sticker.component.stickerPackPagingItems
+import com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack
 import com.animestickerappforwhatsapp.anime_sticker.navigation.Screen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DialogLogin
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.PremiumDialog
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component.AppTopBar
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component.CategorySlide
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component.StickerSlide
-import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component.AppTopBar
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.DashboardViewModel
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.AccentPink
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
 import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobCardBanner
+import com.animestickerappforwhatsapp.anime_sticker.utils.BillingManager
 import com.pixplicity.easyprefs.library.Prefs
 
 
+@SuppressLint("ContextCastToActivity")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     navController: NavController,
     dashboardViewModel: DashboardViewModel,
 ) {
+    val activity = LocalContext.current as Activity
+    val billingManager = remember { BillingManager(activity) }
+    val livePrices by billingManager.prices.collectAsState()
+    DisposableEffect(Unit) {
+        billingManager.startConnection()
+        onDispose { billingManager.endConnection() }
+    }
+    var showPremium by rememberSaveable { mutableStateOf(false) }
+    val isLoadingProducts by billingManager.isLoadingProducts.collectAsState()
+    val purchaseError by billingManager.purchaseError.collectAsState()
 
-    LaunchedEffect(Unit) {
-        dashboardViewModel.getSlide()
-        dashboardViewModel.getSlideCategories()
+    val context = LocalContext.current
+    LaunchedEffect(purchaseError) {
+        purchaseError?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            billingManager.clearPurchaseError()
+        }
     }
     var showLoginDialog by rememberSaveable { mutableStateOf(false) }
     DialogLogin(
@@ -60,16 +85,28 @@ fun HomeScreen(
             showLoginDialog = false
         },
     )
-    var showPremium by rememberSaveable { mutableStateOf(false) }
     PremiumDialog(
         show = showPremium,
-        onDismiss = { showPremium = false },
-        onBuy = { plan ->
+        onDismiss = {
             showPremium = false
         },
-        onContact = {
-        }
+        onBuy = { plan ->
+            if (Prefs.getBoolean("LOGGED")) {
+                billingManager.launchPurchase(activity, plan)
+            } else {
+                showPremium = false
+                showLoginDialog = true
+            }
+
+        },
+        prices = livePrices,
+        isLoading = isLoadingProducts
     )
+
+    LaunchedEffect(Unit) {
+        dashboardViewModel.getSlide()
+        dashboardViewModel.getSlideCategories()
+    }
 
     val latestPacks = dashboardViewModel.latestPacks.collectAsLazyPagingItems()
     val isSlideLoading by dashboardViewModel.isSlideLoading.observeAsState(initial = false)
@@ -77,13 +114,15 @@ fun HomeScreen(
     val slideCategories by dashboardViewModel.slideCategories.observeAsState(initial = emptyList())
     Scaffold(
         containerColor = BgDark,
-        topBar = { AppTopBar(
-            title = "100K Anime Stickers",
-            onPremium = {
-                showPremium = true
-            }
+        topBar = {
+            AppTopBar(
+                title = "100K Anime Stickers",
+                onPremium = {
+                    showPremium = true
+                }
 
-        ) },
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -106,7 +145,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
-                if (isSlideLoading && slides.isEmpty()){
+                if (isSlideLoading && slides.isEmpty()) {
                     StickerSlideShimmer(2)
                 } else {
                     StickerSlide(
@@ -117,7 +156,7 @@ fun HomeScreen(
             }
             item { Spacer(Modifier.height(18.dp)) }
             item {
-                if (isSlideLoading && slides.isEmpty()){
+                if (isSlideLoading && slides.isEmpty()) {
                     CategorySlideShimmer(3)
                 } else {
                     CategorySlide(
@@ -130,26 +169,25 @@ fun HomeScreen(
             stickerPackPagingItems(
                 data = latestPacks,
                 adInterval = 3,
-                adContent = {
+                key = { (it as StickerPack).identifier },
+                adContent = { adPosition ->
                     AdMobCardBanner(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 6.dp),
-                        heightDp = 330
+                        cacheKey = "sticker_pack_ad_$adPosition"
                     )
                 }
             ) {
                 StickerPackCard(
                     navController = navController,
-                    pack = it as com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack,
-
+                    pack = it as StickerPack
                 )
                 Spacer(Modifier.height(14.dp))
-               }
             }
         }
 
     }
-
+}
 
 

@@ -27,6 +27,9 @@ object HttpRoutes {
     val DO_FOLLOWING = "${API_URL}/user/follow/"
     val GET_ME = "${API_URL}/user/get/"
     val DO_REPORT = "${API_URL}/support/add/"
+    val FIREBASE_DEVICE_TOKEN = "${API_URL}/device/"
+    val CHECK_USER = "${API_URL}/user/check/"
+    val CHECK_VERSION = "${API_URL}/version/check/"
 
 
 

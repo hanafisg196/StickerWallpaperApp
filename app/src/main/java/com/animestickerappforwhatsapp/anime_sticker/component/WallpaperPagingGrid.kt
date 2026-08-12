@@ -13,13 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.itemKey
 import com.animestickerappforwhatsapp.anime_sticker.ui.components.EmptyData
 
 fun <T : Any> LazyGridScope.wallpaperPagingGrid(
     data: LazyPagingItems<T>,
-    adInterval: Int = 0, // 0 = tidak ada ad, isi misal 6 buat tiap 6 item
-    adContent: (@Composable () -> Unit)? = null,
+    adInterval: Int = 0,
+    adContent: (@Composable (adPosition: Int) -> Unit)? = null,
     content: @Composable (T) -> Unit
 ) {
     val loadState = data.loadState
@@ -59,7 +58,7 @@ fun <T : Any> LazyGridScope.wallpaperPagingGrid(
 private fun <T : Any> LazyGridScope.wallpaperItems(
     data: LazyPagingItems<T>,
     adInterval: Int,
-    adContent: (@Composable () -> Unit)?,
+    adContent: (@Composable (adPosition: Int) -> Unit)?,   // <-- tambahkan (adPosition: Int)
     content: @Composable (T) -> Unit
 ) {
     for (index in 0 until data.itemCount) {
@@ -75,14 +74,13 @@ private fun <T : Any> LazyGridScope.wallpaperItems(
             item?.let { content(it) }
         }
 
-        // selipin ad tiap kelipatan adInterval, full-span 1 baris
         val position = index + 1
         if (adInterval > 0 && adContent != null && position % adInterval == 0) {
             item(
                 key = "ad_$position",
                 span = { GridItemSpan(maxLineSpan) }
             ) {
-                adContent()
+                adContent(position)   // <-- kirim position, bukan panggil kosong
             }
         }
     }

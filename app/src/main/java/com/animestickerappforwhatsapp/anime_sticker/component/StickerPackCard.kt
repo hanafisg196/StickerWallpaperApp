@@ -1,5 +1,6 @@
 package com.animestickerappforwhatsapp.anime_sticker.component
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,6 +66,7 @@ import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.SurfaceCa
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.SurfaceCardAlt
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.TextPrimary
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.TextSecondary
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdManager
 import com.animestickerappforwhatsapp.anime_sticker.utils.FavoriteManager
 
 
@@ -73,6 +75,8 @@ fun StickerPackCard(
     navController: NavController,
     pack: StickerPack,
 ) {
+    val context = LocalContext.current
+    val activity = context as Activity
     val favoritePack = remember(pack.identifier) {
         FavoritePack(
             id = pack.identifier,
@@ -95,6 +99,7 @@ fun StickerPackCard(
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
             .clickable {
+                AdManager.registerClickAndMaybeShowInterstitial(activity)
                 navController.navigate(
                     Screen.DetailStickerScreen(pack.identifier)
                 )

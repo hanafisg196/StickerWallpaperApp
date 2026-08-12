@@ -3,7 +3,6 @@ package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,12 +40,11 @@ import coil3.compose.AsyncImage
 import com.animestickerappforwhatsapp.anime_sticker.component.ProfileHeaderShimmer
 import com.animestickerappforwhatsapp.anime_sticker.component.StickerPackCard
 import com.animestickerappforwhatsapp.anime_sticker.component.stickerPackPagingItems
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DialogLogin
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.ProfilePackViewModel
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
-import com.google.firebase.events.Publisher
 import com.pixplicity.easyprefs.library.Prefs
 import org.koin.androidx.compose.koinViewModel
-import kotlin.text.toInt
 
 @Composable
 fun ProfilePackScreen(

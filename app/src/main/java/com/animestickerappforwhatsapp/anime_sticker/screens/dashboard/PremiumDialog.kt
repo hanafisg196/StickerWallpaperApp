@@ -19,16 +19,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,12 +38,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -50,6 +52,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import com.animestickerappforwhatsapp.anime_sticker.screens.DialogPrivacySubscribe
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
 
 private val Gold = Color(0xFFFFC94A)
@@ -59,17 +65,42 @@ enum class PlanType {
     STARTER, PLUS, PRO, ULTIMATE, ONE_TIME
 }
 
+private val fallbackPrices = mapOf(
+    PlanType.STARTER to "Rp 15.000",
+    PlanType.PLUS to "Rp 25.000",
+    PlanType.PRO to "Rp 65.000",
+    PlanType.ULTIMATE to "Rp 139.000",
+    PlanType.ONE_TIME to "Rp 249.000",
+)
+
 @Composable
 fun PremiumDialog(
     show: Boolean,
     onDismiss: () -> Unit,
     onBuy: (PlanType) -> Unit = {},
-    onContact: () -> Unit = {}
+    onContact: () -> Unit = {},
+    prices: Map<PlanType, String?> = emptyMap(),
+    isLoading: Boolean = false // <-- FITUR BARU: Menandai proses query harga/billing
 ) {
     if (!show) return
 
     var selectedPlan by remember { mutableStateOf(PlanType.ULTIMATE) }
 
+    fun priceFor(plan: PlanType): String =
+        prices[plan] ?: fallbackPrices.getValue(plan)
+
+    var showDialogTerm by remember { mutableStateOf(false) }
+    if (showDialogTerm) {
+        DialogTermSubscribe {
+            showDialogTerm = false
+        }
+    }
+    var showDialogPrivacy by remember { mutableStateOf(false) }
+    if (showDialogPrivacy) {
+        DialogPrivacySubscribe {
+            showDialogPrivacy = false
+        }
+    }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -161,7 +192,7 @@ fun PremiumDialog(
                 PriceOption(
                     title = "Starter",
                     subtitle = "1 month access",
-                    price = "Rp 15.000",
+                    price = priceFor(PlanType.STARTER),
                     badge = null,
                     selected = selectedPlan == PlanType.STARTER,
                     onClick = { selectedPlan = PlanType.STARTER }
@@ -172,7 +203,7 @@ fun PremiumDialog(
                 PriceOption(
                     title = "Plus",
                     subtitle = "3 months access",
-                    price = "Rp 25.000",
+                    price = priceFor(PlanType.PLUS),
                     badge = null,
                     selected = selectedPlan == PlanType.PLUS,
                     onClick = { selectedPlan = PlanType.PLUS }
@@ -183,7 +214,7 @@ fun PremiumDialog(
                 PriceOption(
                     title = "Pro",
                     subtitle = "6 months access",
-                    price = "Rp 65.000",
+                    price = priceFor(PlanType.PRO),
                     badge = "POPULAR",
                     selected = selectedPlan == PlanType.PRO,
                     onClick = { selectedPlan = PlanType.PRO }
@@ -194,7 +225,7 @@ fun PremiumDialog(
                 PriceOption(
                     title = "Ultimate",
                     subtitle = "12 months access",
-                    price = "Rp 139.000",
+                    price = priceFor(PlanType.ULTIMATE),
                     badge = "BEST VALUE",
                     selected = selectedPlan == PlanType.ULTIMATE,
                     onClick = { selectedPlan = PlanType.ULTIMATE }
@@ -205,7 +236,7 @@ fun PremiumDialog(
                 PriceOption(
                     title = "One Time Payment",
                     subtitle = "Pay once, yours forever",
-                    price = "Rp 249.000",
+                    price = priceFor(PlanType.ONE_TIME),
                     badge = "BEST DEAL",
                     selected = selectedPlan == PlanType.ONE_TIME,
                     onClick = { selectedPlan = PlanType.ONE_TIME }
@@ -214,38 +245,50 @@ fun PremiumDialog(
                 Spacer(Modifier.height(20.dp))
 
                 Text(
-                    "Subscription automatically renews until cancelled",
+                    "Restore Purchases",
                     color = AppColors.TextSecondary,
                     fontSize = 12.sp,
-                    textAlign = TextAlign.Center
+                    fontWeight = FontWeight.SemiBold,
+                    textDecoration = TextDecoration.Underline,
+                    textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(4.dp))
-                Row {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "This subscription keeps renewing until you cancel it. Make sure to cancel 24 hours before your current period ends, or your Google Play account will be billed again.",
+                    color = AppColors.TextSecondary.copy(alpha = 0.6f),
+                    fontSize = 10.5.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 14.sp
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        "Payment issue? ",
-                        color = AppColors.TextSecondary,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        "Tap here to contact",
+                        "Privacy Policy",
                         color = Gold,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         textDecoration = TextDecoration.Underline,
-                        modifier = Modifier.clickable { onContact() }
+                        modifier = Modifier.clickable { showDialogPrivacy = true }
+                    )
+                    Text(
+                        "  •  ",
+                        color = AppColors.TextSecondary,
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        "Terms of Service",
+                        color = Gold,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textDecoration = TextDecoration.Underline,
+                        modifier = Modifier.clickable { showDialogTerm = true }
                     )
                 }
 
                 Spacer(Modifier.height(24.dp))
-
-                val price = when (selectedPlan) {
-                    PlanType.STARTER -> "Rp 15.000"
-                    PlanType.PLUS -> "Rp 25.000"
-                    PlanType.PRO -> "Rp 65.000"
-                    PlanType.ULTIMATE -> "Rp 139.000"
-                    PlanType.ONE_TIME -> "Rp 249.000"
-                    else -> "Rp 139.000"
-                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -257,18 +300,36 @@ fun PremiumDialog(
                             spotColor = Gold
                         )
                         .clip(RoundedCornerShape(50))
-                        .background(Brush.horizontalGradient(listOf(Gold, GoldDeep)))
-                        .clickable { onBuy(selectedPlan) }
+                        .background(
+                            if (isLoading) Brush.horizontalGradient(listOf(Color.Gray, Color.DarkGray))
+                            else Brush.horizontalGradient(listOf(Gold, GoldDeep))
+                        )
+                        .clickable(enabled = !isLoading) { onBuy(selectedPlan) }
                         .padding(vertical = 16.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        "Unlock Premium",
-                        color = Color(0xFF2C1900),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 16.sp
-                    )
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Connecting...",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                    } else {
+                        Text(
+                            "Unlock Premium",
+                            color = Color(0xFF2C1900),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(24.dp))
@@ -389,3 +450,4 @@ private fun PriceOption(
         }
     }
 }
+

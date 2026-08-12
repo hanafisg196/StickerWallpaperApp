@@ -1,11 +1,14 @@
 package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper
 
+import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,16 +45,16 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.AspectRatio
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.RemoveRedEye
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.VolumeOff
-import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -64,9 +67,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
@@ -89,6 +94,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -106,28 +112,33 @@ import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.HttpRoutes
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DialogLogin
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.PremiumDialog
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component.LoadingDialog
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.StickerDetailViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.WallpaperViewModel
 import com.animestickerappforwhatsapp.anime_sticker.service.LiveWallpaperService
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.AccentColor
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdManager
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobBanner
+import com.animestickerappforwhatsapp.anime_sticker.utils.BillingManager
+import com.animestickerappforwhatsapp.anime_sticker.utils.findActivity
+import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import java.io.File
-import androidx.core.content.edit
-import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.PremiumDialog
-import com.animestickerappforwhatsapp.anime_sticker.utils.AdManager
-import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobBanner
-import com.animestickerappforwhatsapp.anime_sticker.utils.findActivity
 
 
+@SuppressLint("ContextCastToActivity")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WallpaperDetailScreen(
     navController: NavController,
     viewModel: WallpaperViewModel = koinViewModel(),
+    reportModel : StickerDetailViewModel = koinViewModel(),
     id: Int,
     initialThumbnailUrl: String = "",
 ) {
@@ -141,6 +152,7 @@ fun WallpaperDetailScreen(
     val isLoadingWallpaper: Boolean by viewModel.isWallpaperLoading.observeAsState(initial = false)
     val wallpaper: String by viewModel.wallpaperUrl.observeAsState(initial = "")
     val animated: Int by viewModel.animated.observeAsState(initial = 0)
+    val wallpaperId: Int by viewModel.wallpaperId.observeAsState(initial = 0)
     val thumbnail: String by viewModel.thumbnail.observeAsState(initial = "")
     val isVideo = animated == 1
     val isFetching = isLoadingWallpaper
@@ -176,15 +188,44 @@ fun WallpaperDetailScreen(
         }
         context.startActivity(Intent.createChooser(shareIntent, "Share wallpaper via"))
     }
+    var showLoginDialog by rememberSaveable { mutableStateOf(false) }
+    val activity = LocalContext.current as Activity
+    val billingManager = remember { BillingManager(activity) }
+    val isLoadingProducts by billingManager.isLoadingProducts.collectAsState()
+    val purchaseError by billingManager.purchaseError.collectAsState()
+    val livePrices by billingManager.prices.collectAsState()
+    DisposableEffect(Unit) {
+        billingManager.startConnection()
+        onDispose { billingManager.endConnection() }
+    }
+    LaunchedEffect(purchaseError) {
+        purchaseError?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            billingManager.clearPurchaseError()
+        }
+    }
     var showPremium by rememberSaveable { mutableStateOf(false) }
     PremiumDialog(
         show = showPremium,
-        onDismiss = { showPremium = false },
+        onDismiss = {
+            showPremium = false },
         onBuy = { plan ->
-            showPremium = false
+            if(Prefs.getBoolean("LOGGED")){
+                billingManager.launchPurchase(activity, plan)
+            } else {
+                showPremium = false
+                showLoginDialog = true
+            }
+
         },
-        onContact = {
-        }
+        prices = livePrices,
+        isLoading = isLoadingProducts
+    )
+    DialogLogin(
+        show = showLoginDialog,
+        onDismiss = {
+            showLoginDialog = false
+        },
     )
     if (showDialogSetWallpaperImage) {
         BottomApplyWallpaperSheet(
@@ -200,6 +241,16 @@ fun WallpaperDetailScreen(
             }
         )
     }
+    var showReport by rememberSaveable { mutableStateOf(false) }
+        DialogReportWallpaper(
+            viewmodel = reportModel,
+            show = showReport,
+            onDismiss = {
+                showReport = false
+            },
+            packName = wallpaperTitle,
+            packId = wallpaperId.toString()
+        )
 
     Box(modifier = Modifier.fillMaxSize()) {
 
@@ -370,7 +421,10 @@ fun WallpaperDetailScreen(
                     resolution = wallpaperResolution,
                     mimeType = wallpaperType,
                     views = wallpaperViews.toString(),
-                    download = wallpaperDownload.toString()
+                    download = wallpaperDownload.toString(),
+                    onReport = {
+                        showReport = true
+                    }
                 )
             }
         }
@@ -660,7 +714,8 @@ private fun DetailsSheetContent(
     resolution: String,
     mimeType: String,
     views: String,
-    download: String
+    download: String,
+    onReport: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -684,6 +739,15 @@ private fun DetailsSheetContent(
         DetailRow(icon = Icons.Outlined.RemoveRedEye, label = "Views", value = views)
         DetailDivider()
         DetailRow(icon = Icons.Outlined.Download, label = "Download", value = download)
+        DetailDivider()
+        Spacer(modifier = Modifier.height(8.dp))
+
+        ReportButton(
+            onClick = {
+                onReport ()
+            }
+        )
+
     }
 }
 
@@ -691,7 +755,7 @@ private fun DetailsSheetContent(
 private fun DetailRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    value: String
+    value: String,
 ) {
     Row(
         modifier = Modifier
@@ -828,7 +892,7 @@ private fun BottomApplyWallpaperSheet(
     }
     if (isProcessingAd) {
         LoadingDialog(
-            text = "Memuat iklan reward...",
+            text = "Loading rewarded ad...",
             onDismiss = { isProcessingAd = false }
         )
     }
@@ -850,8 +914,7 @@ private fun BottomApplyWallpaperSheet(
                     onFailedToShow = { errorMsg ->
                         isProcessingAd = false
                         pendingAction = null
-                        Log.e("WallpaperSheet", "Rewarded gagal tampil: $errorMsg")
-                        // TODO: tampilkan Snackbar/Toast "Iklan belum tersedia, coba lagi"
+                        Log.e("WallpaperSheet", "Rewarded failed to appear.: $errorMsg")
                     }
                 )
             },
@@ -941,7 +1004,7 @@ private fun BottomApplyWallpaperSheet(
                     onDismiss()
                 }
             } catch (e: Exception) {
-                Log.e("WallpaperSheet", "Failed to download/set video wallpaperr", e)
+                Log.e("WallpaperSheet", "Failed to download/set video wallpaper", e)
                 withContext(Dispatchers.Main) {
                     showLoadingDialog = false
                     onDismiss()
@@ -1193,4 +1256,46 @@ private fun PremiumWallpaperChoiceDialog(
             }
         }
     )
+}
+
+@Composable
+private fun ReportButton(
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFFFF4D4D).copy(alpha = 0.1f))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = Color(0xFFFF4D4D)),
+                onClick = onClick
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Flag,
+            contentDescription = null,
+            tint = Color(0xFFFF4D4D),
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = "Report",
+            color = Color(0xFFFF4D4D),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = Icons.Outlined.ChevronRight,
+            contentDescription = null,
+            tint = Color(0xFFFF4D4D).copy(alpha = 0.6f),
+            modifier = Modifier.size(18.dp)
+        )
+    }
 }

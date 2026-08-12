@@ -9,32 +9,48 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.animestickerappforwhatsapp.anime_sticker.screens.SplashScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DashboardScreen
-import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.SearchWallpaperScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.PackDetailScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.ProfilePackScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.StickerPackScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker.UploadScreen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.SearchWallpaperScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperByCategoryScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperByTagScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperDetailScreen
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
 
 @Composable
-fun NavigationStack () {
-    val navController = rememberNavController()
+fun NavigationStack(
+    navController: NavHostController = rememberNavController(),
+    pendingDeepLink: Screen? = null,
+    onDeepLinkHandled: () -> Unit = {}
+) {
+
+    LaunchedEffect(pendingDeepLink) {
+        pendingDeepLink?.let { targetScreen ->
+            navController.navigate(targetScreen) {
+                launchSingleTop = true
+            }
+            onDeepLinkHandled()
+        }
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = BgDark
     ) {
         NavHost(
             navController = navController,
-            startDestination = Screen.DashboardScreen,
+            startDestination = Screen.SplashScreen,
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { it },
@@ -59,8 +75,16 @@ fun NavigationStack () {
                     animationSpec = tween(300, easing = FastOutSlowInEasing)
                 ) + fadeOut(animationSpec = tween(300))
             }
-
-        ){
+        ) {
+            composable<Screen.SplashScreen> {
+                SplashScreen(
+                    onFinished = {
+                        navController.navigate(Screen.DashboardScreen) {
+                            popUpTo(Screen.SplashScreen) { inclusive = true }
+                        }
+                    }
+                )
+            }
             composable<Screen.DashboardScreen> {
                 DashboardScreen(
                     navController = navController
@@ -124,8 +148,6 @@ fun NavigationStack () {
                     tagName = args.tagName
                 )
             }
-
         }
     }
-
 }

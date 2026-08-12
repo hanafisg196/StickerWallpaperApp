@@ -16,8 +16,9 @@ import com.animestickerappforwhatsapp.anime_sticker.ui.components.EmptyData
 
 fun <T : Any> LazyListScope.stickerPackPagingItems(
     data: LazyPagingItems<T>,
-    adInterval: Int = 0, // 0 = tidak ada ad, isi misal 6 buat tiap 6 item
-    adContent: (@Composable () -> Unit)? = null,
+    adInterval: Int = 0,
+    key: (T) -> Any = { it.hashCode() },
+    adContent: (@Composable (adPosition: Int) -> Unit)? = null,
     content: @Composable (T) -> Unit
 ) {
     val loadState = data.loadState
@@ -58,7 +59,7 @@ fun <T : Any> LazyListScope.stickerPackPagingItems(
                 val item = data[index]
                 item?.let {
                     item(
-                        key = "pack_${it.hashCode()}", // idealnya pakai id asli, misal it.id
+                        key = "pack_${key(it)}",
                         contentType = "pack"
                     ) {
                         content(it)
@@ -71,7 +72,7 @@ fun <T : Any> LazyListScope.stickerPackPagingItems(
                         key = "ad_$position",
                         contentType = "ad"
                     ) {
-                        adContent()
+                        adContent(position)
                     }
                 }
             }
@@ -113,4 +114,3 @@ private fun StickerPackErrorView(
 ) {
     EmptyData()
 }
-

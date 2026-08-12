@@ -27,74 +27,71 @@ import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallba
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
 import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdEventCallback
 import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdPreloader
+import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * AdManager — Pusat pengaturan semua unit iklan AdMob menggunakan GMA Next-Gen SDK.
  *
- * Fitur:
- *  - Inisialisasi SDK sekali di awal aplikasi (Application class / MainActivity)
- *  - Preload otomatis untuk Interstitial & Rewarded (pola preloader Next-Gen)
- *  - Interstitial otomatis tampil setiap 3x klik (counter global)
- *  - Native ad loader
- *  - Banner AdView helper
+ * ALUR PEMAKAIAN YANG BENAR (PENTING):
+ *  1. Panggil [initSdkOnly] sedini mungkin (mis. Application.onCreate()).
+ *     Fungsi ini TIDAK butuh Ad Unit ID, cuma App ID dari manifest.
+ *  2. Ambil konfigurasi Ad Unit ID dari backend (mis. lewat receiveAdsIds()
+ *     di ViewModel) dan simpan ke Prefs.
+ *  3. SETELAH Prefs berisi Ad Unit ID yang valid, baru panggil [startPreloading].
  *
- * PENTING: Ganti semua ID di bawah dengan Ad Unit ID asli Anda sebelum rilis.
- * ID di bawah ini adalah ID TEST resmi dari Google.
+ * Kalau [startPreloading] dipanggil sebelum Ad Unit ID tersimpan di Prefs,
+ * preload akan gagal karena request dengan ID kosong.
+ *
+ * CATATAN BANNER:
+ *  - Beda dengan interstitial/rewarded, banner tidak punya Preloader bawaan SDK,
+ *    jadi loadBannerAd() di sini menangani sendiri: retry dengan backoff kalau
+ *    gagal, dan throttle (jeda minimum antar request) supaya tidak kena error
+ *    AdMob "Too many recently failed requests ... wait a few seconds" saat
+ *    banyak slot banner dimuat hampir bersamaan (mis. saat scroll cepat).
  */
 object AdManager {
-
+    private fun interstitialClickThreshold(): Int {
+        val value = Prefs.getInt("ADMIN_INTERSTITIAL_CLICKS", 0)
+        return if (value <= 0) 3 else value // guard: cegah divide-by-zero kalau belum di-set backend
+    }
     private const val TAG = "AdManager"
 
-    // ==================== AD UNIT ID (GANTI SEBELUM PRODUCTION) ====================
-    // App ID (untuk AndroidManifest.xml): ca-app-pub-3940256099942544~3347511713
-    private const val AD_UNIT_INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712"
-    private const val AD_UNIT_REWARDED = "ca-app-pub-3940256099942544/5224354917"
-    private const val AD_UNIT_NATIVE = "ca-app-pub-3940256099942544/2247696110"
-    private const val AD_UNIT_BANNER = "ca-app-pub-3940256099942544/9214589741"
+    // PENTING: fungsi (bukan val) — supaya selalu baca nilai TERBARU dari Prefs,
+    // bukan nilai beku dari saat AdManager pertama kali diakses.
+    private fun adUnitInterstitial() = Prefs.getString("ADMIN_INTERSTITIAL_ADMOB_ID", "")
+    private fun adUnitRewarded() = Prefs.getString("ADMIN_REWARDED_ADMOB_ID", "")
+    private fun adUnitNative() = Prefs.getString("ADMIN_NATIVE_ADMOB_ID", "")
+    private fun adUnitBanner() = Prefs.getString("ADMIN_BANNER_ADMOB_ID", "")
 
-    // ==================== STATE ====================
-    private var isInitialized = false
-
-    // Counter untuk aturan "interstitial tampil setiap 3x klik"
+    private var isSdkInitialized = false
     private var clickCounter = 0
-    private const val INTERSTITIAL_CLICK_THRESHOLD = 3
 
-    // CATATAN COMPOSE: sengaja TIDAK menyimpan currentNativeAd/currentBannerAdView
-    // sebagai singleton tunggal, karena di Compose bisa ada beberapa banner/native ad
-    // aktif sekaligus di layar berbeda (mis. LazyColumn berisi banyak native ad).
-    // Setiap pemanggil bertanggung jawab menyimpan & men-destroy instance miliknya
-    // sendiri lewat DisposableEffect. Lihat contoh Compose di bagian bawah file ini.
-
-    // ==================== INISIALISASI ====================
 
     /**
-     * Panggil SEKALI saat aplikasi start, misalnya di Application.onCreate()
-     * atau MainActivity.onCreate().
-     *
-     * Catatan: kalau kamu memilih memanggil MobileAds.initialize() sendiri
-     * (mis. langsung di Application class agar bisa custom callback-nya),
-     * JANGAN panggil fungsi initialize() ini juga — cukup panggil
-     * AdManager.startPreloading() di dalam callback initialize completion kamu.
+     * Inisialisasi GMA SDK saja. Aman dipanggil paling awal (Application.onCreate()),
+     * karena tidak bergantung pada Ad Unit ID dari backend.
      */
-
-    fun initialize(context: Context, onComplete: (() -> Unit)? = null) {
-        if (isInitialized) {
+    fun initSdkOnly(context: Context, onComplete: (() -> Unit)? = null) {
+        if (isSdkInitialized) {
             onComplete?.invoke()
             return
         }
-
-        // Inisialisasi WAJIB dilakukan di background thread.
         CoroutineScope(Dispatchers.IO).launch {
             MobileAds.initialize(
                 context,
                 InitializationConfig.Builder(getAppId(context)).build()
             ) {
-                Log.d(TAG, "GMA Next-Gen SDK selesai diinisialisasi.")
-                isInitialized = true
-                startPreloading()
+                Log.d(TAG, "GMA Next-Gen SDK initialization complete.")
+                isSdkInitialized = true
                 onComplete?.invoke()
             }
         }
@@ -102,20 +99,18 @@ object AdManager {
 
     /**
      * Mulai preload Interstitial & Rewarded.
-     * Panggil ini di dalam callback completion dari MobileAds.initialize(),
-     * baik yang dipanggil lewat AdManager.initialize() maupun yang kamu panggil
-     * manual sendiri (mis. di MyApplication.onCreate()).
+     * WAJIB dipanggil SETELAH Ad Unit ID tersimpan di Prefs (mis. setelah
+     * receiveAdsIds() sukses), dan setelah [initSdkOnly] selesai.
      */
     fun startPreloading() {
-        isInitialized = true
+        if (!isSdkInitialized) {
+            Log.e(TAG, "SDK belum diinisialisasi. Panggil initSdkOnly() dulu.")
+            return
+        }
         startPreloadInterstitial()
         startPreloadRewarded()
     }
 
-    /**
-     * Ambil App ID dari AndroidManifest.xml (meta-data com.google.android.gms.ads.APPLICATION_ID)
-     * atau fallback ke App ID test.
-     */
     private fun getAppId(context: Context): String {
         return try {
             val appInfo = context.packageManager.getApplicationInfo(
@@ -123,16 +118,22 @@ object AdManager {
                 android.content.pm.PackageManager.GET_META_DATA
             )
             appInfo.metaData?.getString("com.google.android.gms.ads.APPLICATION_ID")
-                ?: "ca-app-pub-3940256099942544~3347511713"
+                ?: "ca-app-pub-3792678969480513~5249357094"
         } catch (e: Exception) {
-            "ca-app-pub-3940256099942544~3347511713"
+            "ca-app-pub-3792678969480513~5249357094"
         }
     }
 
     // ==================== INTERSTITIAL (dengan aturan 3x klik) ====================
 
     private fun startPreloadInterstitial() {
-        val adRequest = AdRequest.Builder(AD_UNIT_INTERSTITIAL).build()
+        val unitId = adUnitInterstitial()
+        if (unitId.isBlank()) {
+            Log.e(TAG, "Interstitial ad unit ID kosong, preload dibatalkan.")
+            return
+        }
+
+        val adRequest = AdRequest.Builder(unitId).build()
         val preloadConfig = PreloadConfiguration(adRequest, bufferSize = 2)
 
         val preloadCallback = object : PreloadCallback {
@@ -149,7 +150,7 @@ object AdManager {
             }
         }
 
-        InterstitialAdPreloader.start(AD_UNIT_INTERSTITIAL, preloadConfig, preloadCallback)
+        InterstitialAdPreloader.start(unitId, preloadConfig, preloadCallback)
     }
 
     /**
@@ -161,47 +162,54 @@ object AdManager {
         clickCounter++
         Log.d(TAG, "Klik ke-$clickCounter terdaftar.")
 
-        if (clickCounter % INTERSTITIAL_CLICK_THRESHOLD == 0) {
+        val threshold = interstitialClickThreshold()
+        if (clickCounter % threshold == 0) {
             showInterstitial(activity)
         }
     }
 
-    /** Tampilkan interstitial secara manual (tanpa menunggu counter klik). */
     fun showInterstitial(
         activity: Activity,
         onDismissed: (() -> Unit)? = null,
         onFailedToShow: ((String) -> Unit)? = null
     ) {
-        val ad = InterstitialAdPreloader.pollAd(AD_UNIT_INTERSTITIAL)
+        val unitId = adUnitInterstitial()
+        if (unitId.isBlank()) {
+            Log.e(TAG, "Interstitial ad unit ID kosong.")
+            onFailedToShow?.invoke("Ad unit ID belum tersedia")
+            return
+        }
+
+        val ad = InterstitialAdPreloader.pollAd(unitId)
         if (ad == null) {
-            Log.e(TAG, "Interstitial belum siap ditampilkan.")
+            Log.e(TAG, "The interstitial is not yet ready to be displayed.")
             onFailedToShow?.invoke("Iklan belum tersedia")
             return
         }
 
         ad.adEventCallback = object : InterstitialAdEventCallback {
             override fun onAdShowedFullScreenContent() {
-                Log.d(TAG, "Interstitial tampil.")
+                Log.d(TAG, "An interstitial appears.")
             }
 
             override fun onAdDismissedFullScreenContent() {
-                Log.d(TAG, "Interstitial ditutup.")
+                Log.d(TAG, "The interstitial was closed.")
                 onDismissed?.invoke()
             }
 
             override fun onAdFailedToShowFullScreenContent(
                 fullScreenContentError: FullScreenContentError
             ) {
-                Log.e(TAG, "Interstitial gagal tampil: ${fullScreenContentError.message}")
+                Log.e(TAG, "Interstitial failed to display: ${fullScreenContentError.message}")
                 onFailedToShow?.invoke(fullScreenContentError.message)
             }
 
             override fun onAdImpression() {
-                Log.d(TAG, "Interstitial mencatat impression.")
+                Log.d(TAG, "Interstitials record impressions.")
             }
 
             override fun onAdClicked() {
-                Log.d(TAG, "Interstitial diklik.")
+                Log.d(TAG, "The interstitial was clicked.")
             }
         }
 
@@ -213,13 +221,22 @@ object AdManager {
         clickCounter = 0
     }
 
-    fun isInterstitialAvailable(): Boolean =
-        InterstitialAdPreloader.isAdAvailable(AD_UNIT_INTERSTITIAL)
+    fun isInterstitialAvailable(): Boolean {
+        val unitId = adUnitInterstitial()
+        if (unitId.isBlank()) return false
+        return InterstitialAdPreloader.isAdAvailable(unitId)
+    }
 
     // ==================== REWARDED ====================
 
     private fun startPreloadRewarded() {
-        val adRequest = AdRequest.Builder(AD_UNIT_REWARDED).build()
+        val unitId = adUnitRewarded()
+        if (unitId.isBlank()) {
+            Log.e(TAG, "Rewarded ad unit ID kosong, preload dibatalkan.")
+            return
+        }
+
+        val adRequest = AdRequest.Builder(unitId).build()
         val preloadConfig = PreloadConfiguration(adRequest, bufferSize = 2)
 
         val preloadCallback = object : PreloadCallback {
@@ -236,7 +253,7 @@ object AdManager {
             }
         }
 
-        RewardedAdPreloader.start(AD_UNIT_REWARDED, preloadConfig, preloadCallback)
+        RewardedAdPreloader.start(unitId, preloadConfig, preloadCallback)
     }
 
     /**
@@ -251,7 +268,14 @@ object AdManager {
         onDismissed: (() -> Unit)? = null,
         onFailedToShow: ((String) -> Unit)? = null
     ) {
-        val ad = RewardedAdPreloader.pollAd(AD_UNIT_REWARDED)
+        val unitId = adUnitRewarded()
+        if (unitId.isBlank()) {
+            Log.e(TAG, "Rewarded ad unit ID kosong.")
+            onFailedToShow?.invoke("Ad unit ID belum tersedia")
+            return
+        }
+
+        val ad = RewardedAdPreloader.pollAd(unitId)
         if (ad == null) {
             Log.e(TAG, "Rewarded belum siap ditampilkan.")
             onFailedToShow?.invoke("Iklan belum tersedia")
@@ -290,8 +314,11 @@ object AdManager {
         }
     }
 
-    fun isRewardedAvailable(): Boolean =
-        RewardedAdPreloader.isAdAvailable(AD_UNIT_REWARDED)
+    fun isRewardedAvailable(): Boolean {
+        val unitId = adUnitRewarded()
+        if (unitId.isBlank()) return false
+        return RewardedAdPreloader.isAdAvailable(unitId)
+    }
 
     // ==================== NATIVE ====================
 
@@ -304,8 +331,14 @@ object AdManager {
         onLoaded: (NativeAd) -> Unit,
         onFailed: (LoadAdError) -> Unit
     ) {
+        val unitId = adUnitNative()
+        if (unitId.isBlank()) {
+            Log.e(TAG, "Native ad unit ID kosong, load dibatalkan.")
+            return
+        }
+
         val adRequest = NativeAdRequest
-            .Builder(AD_UNIT_NATIVE, listOf(NativeAd.NativeAdType.NATIVE))
+            .Builder(unitId, listOf(NativeAd.NativeAdType.NATIVE))
             .build()
 
         val adCallback = object : NativeAdLoaderCallback {
@@ -343,6 +376,15 @@ object AdManager {
 
     // ==================== BANNER ====================
 
+    // Antrian & throttle: pastikan request loadAd() untuk banner tidak ditembak
+    // beruntun tanpa jeda (penyebab error AdMob "Too many recently failed requests").
+    private val bannerRequestMutex = Mutex()
+    private var lastBannerRequestAtMs = 0L
+    private const val MIN_BANNER_REQUEST_INTERVAL_MS = 1200L
+
+    // Retry dengan backoff kalau load gagal (termasuk NO_FILL / rate limit).
+    private val BANNER_RETRY_DELAYS_MS = listOf(30_000L, 60_000L, 120_000L)
+
     /**
      * Buat, pasang, dan muat banner adaptive anchored ke dalam container yang diberikan.
      * @param widthDp lebar banner dalam dp, biasanya lebar layar (mis. hasil dari
@@ -352,49 +394,126 @@ object AdManager {
         activity: Activity,
         adViewContainer: FrameLayout,
         widthDp: Int,
-        adSize: AdSize? = null, // kalau null, pakai adaptive Large (default lama)
+        adSize: AdSize? = null,
         onLoaded: ((AdView) -> Unit)? = null,
-        onFailed: ((LoadAdError) -> Unit)? = null
+        onFailed: ((LoadAdError) -> Unit)? = null,
+        isCancelled: (() -> Boolean) = { false } // <-- baru
     ) {
+        loadBannerAdInternal(
+            activity, adViewContainer, widthDp, adSize,
+            onLoaded, onFailed, retryAttempt = 0, isCancelled
+        )
+    }
+
+    private fun loadBannerAdInternal(
+        activity: Activity,
+        adViewContainer: FrameLayout,
+        widthDp: Int,
+        adSize: AdSize?,
+        onLoaded: ((AdView) -> Unit)?,
+        onFailed: ((LoadAdError) -> Unit)?,
+        retryAttempt: Int,
+        isCancelled: () -> Boolean
+    ) {
+        if (isCancelled()) {
+            Log.w(TAG, "Slot sudah di-dispose, load/retry banner dibatalkan.")
+            return
+        }
+        val unitId = adUnitBanner()
+        if (unitId.isBlank()) {
+            Log.e(TAG, "Banner ad unit ID kosong, load dibatalkan.")
+            return
+        }
+
+        if (activity.isFinishing || activity.isDestroyed) {
+            Log.w(TAG, "Activity sudah tidak valid, load/retry banner dibatalkan.")
+            return
+        }
+        if (retryAttempt < BANNER_RETRY_DELAYS_MS.size) {
+            val delayMs = BANNER_RETRY_DELAYS_MS[retryAttempt]
+            adViewContainer.postDelayed({
+                if (!isCancelled()) {
+                    loadBannerAdInternal(
+                        activity, adViewContainer, widthDp, adSize,
+                        onLoaded, onFailed, retryAttempt + 1, isCancelled
+                    )
+                }
+            }, delayMs)
+        }
+
         val adView = AdView(activity)
         adViewContainer.removeAllViews()
         adViewContainer.addView(adView)
 
         val finalAdSize = adSize ?: AdSize.getLargeAnchoredAdaptiveBannerAdSize(activity, widthDp)
-        val adRequest = BannerAdRequest.Builder(AD_UNIT_BANNER, finalAdSize).build()
 
-        adView.loadAd(
-            adRequest,
-            object : AdLoadCallback<com.google.android.libraries.ads.mobile.sdk.banner.BannerAd> {
-                override fun onAdLoaded(
-                    ad: com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
-                ) {
-                    Log.d(TAG, "Banner ad berhasil dimuat.")
-                    ad.adEventCallback = object : BannerAdEventCallback {
-                        override fun onAdImpression() {
-                            Log.d(TAG, "Banner ad mencatat impression.")
-                        }
-                        override fun onAdClicked() {
-                            Log.d(TAG, "Banner ad diklik.")
-                        }
-                        override fun onAdShowedFullScreenContent() {}
-                        override fun onAdDismissedFullScreenContent() {}
-                        override fun onAdFailedToShowFullScreenContent(
-                            fullScreenContentError: FullScreenContentError
-                        ) {
-                            Log.e(TAG, "Banner gagal tampil: ${fullScreenContentError.message}")
-                        }
-                    }
-                    onLoaded?.invoke(adView)
+        CoroutineScope(Dispatchers.Main).launch {
+            bannerRequestMutex.withLock {
+                val now = System.currentTimeMillis()
+                val elapsed = now - lastBannerRequestAtMs
+                if (elapsed < MIN_BANNER_REQUEST_INTERVAL_MS) {
+                    delay((MIN_BANNER_REQUEST_INTERVAL_MS - elapsed).milliseconds)
+                }
+                if (adView.parent != adViewContainer) {
+                    Log.w(TAG, "Banner container sudah tidak valid, request dibatalkan.")
+                    return@withLock
                 }
 
-                override fun onAdFailedToLoad(adError: LoadAdError) {
-                    Log.e(TAG, "Banner ad gagal dimuat: $adError")
-                    onFailed?.invoke(adError)
+                val adRequest = BannerAdRequest.Builder(unitId, finalAdSize).build()
+                suspendCancellableCoroutine<Unit> { cont ->
+                    adView.loadAd(
+                        adRequest,
+                        object : AdLoadCallback<com.google.android.libraries.ads.mobile.sdk.banner.BannerAd> {
+                            override fun onAdLoaded(
+                                ad: com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
+                            ) {
+                                Log.d(TAG, "Banner ad berhasil dimuat.")
+                                ad.adEventCallback = object : BannerAdEventCallback {
+                                    override fun onAdImpression() {
+                                        Log.d(TAG, "Banner ad mencatat impression.")
+                                    }
+                                    override fun onAdClicked() {
+                                        Log.d(TAG, "Banner ad diklik.")
+                                    }
+                                    override fun onAdShowedFullScreenContent() {}
+                                    override fun onAdDismissedFullScreenContent() {}
+                                    override fun onAdFailedToShowFullScreenContent(
+                                        fullScreenContentError: FullScreenContentError
+                                    ) {
+                                        Log.e(TAG, "Banner gagal tampil: ${fullScreenContentError.message}")
+                                    }
+                                }
+                                onLoaded?.invoke(adView)
+                                if (cont.isActive) cont.resume(Unit)
+                            }
+
+                            override fun onAdFailedToLoad(adError: LoadAdError) {
+                                Log.e(TAG, "Banner ad gagal dimuat (percobaan ke-${retryAttempt + 1}): $adError")
+
+                                if (retryAttempt < BANNER_RETRY_DELAYS_MS.size) {
+                                    val delayMs = BANNER_RETRY_DELAYS_MS[retryAttempt]
+                                    Log.d(TAG, "Retry banner dalam ${delayMs / 1000}s...")
+                                    adViewContainer.postDelayed({
+                                        loadBannerAdInternal(
+                                            activity, adViewContainer, widthDp, adSize,
+                                            onLoaded, onFailed, retryAttempt + 1, isCancelled
+                                        )
+                                    }, delayMs)
+                                } else {
+                                    Log.e(TAG, "Banner tetap gagal setelah ${BANNER_RETRY_DELAYS_MS.size} kali retry.")
+                                    onFailed?.invoke(adError)
+                                }
+                                if (cont.isActive) cont.resume(Unit)
+                            }
+                        }
+                    )
                 }
+
+                lastBannerRequestAtMs = System.currentTimeMillis()
             }
-        )
+        }
     }
+
     /** Lepaskan resource satu instance banner tertentu. */
     fun destroyBannerAd(adView: AdView?) {
         if (adView == null) return

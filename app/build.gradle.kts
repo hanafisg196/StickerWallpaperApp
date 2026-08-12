@@ -18,15 +18,15 @@ android {
         applicationId = "com.animestickerappforwhatsapp.anime_sticker"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
-
+        versionCode = 52
+        versionName = "3.4.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -39,6 +39,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -100,7 +101,8 @@ dependencies {
     //Paging
     implementation("androidx.paging:paging-runtime-ktx:3.5.0")
     implementation("androidx.paging:paging-compose:3.3.6")
-
+    //Google Play billingclient
+    implementation("com.android.billingclient:billing-ktx:9.1.0")
     //datastore
     implementation("androidx.datastore:datastore-preferences:1.2.1")
 

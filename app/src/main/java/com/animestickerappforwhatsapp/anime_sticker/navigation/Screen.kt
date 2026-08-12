@@ -4,7 +4,8 @@ import kotlinx.serialization.Serializable
 
 sealed interface Screen {
 
-
+    @Serializable
+    object SplashScreen : Screen
     @Serializable
     data class WallpaperByTagScreen(
         val tagName : String

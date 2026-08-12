@@ -4,6 +4,7 @@ import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.CategoryViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.ExploreViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.LoginViewModel
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.MainViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.PackDetailViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.ProfilePackViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.StickerDetailViewModel
@@ -39,5 +40,8 @@ val provideViewModelModule = module {
     }
     viewModel {
         WallpaperViewModel(get())
+    }
+    viewModel {
+        MainViewModel(get())
     }
 }

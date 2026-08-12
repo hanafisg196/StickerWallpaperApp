@@ -62,7 +62,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
@@ -102,6 +104,7 @@ import com.animestickerappforwhatsapp.anime_sticker.data.model.starCount
 import com.animestickerappforwhatsapp.anime_sticker.data.model.totalReviews
 import com.animestickerappforwhatsapp.anime_sticker.navigation.Screen
 import com.animestickerappforwhatsapp.anime_sticker.provider.addStickerPackToWhatsApp
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DialogLogin
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.PremiumDialog
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.StickerDetailViewModel
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
@@ -118,6 +121,7 @@ import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.TextGray
 import com.animestickerappforwhatsapp.anime_sticker.utils.AdManager
 import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobBanner
 import com.animestickerappforwhatsapp.anime_sticker.utils.BannerSize
+import com.animestickerappforwhatsapp.anime_sticker.utils.BillingManager
 import com.animestickerappforwhatsapp.anime_sticker.utils.FavoriteManager
 import com.animestickerappforwhatsapp.anime_sticker.utils.findActivity
 import com.pixplicity.easyprefs.library.Prefs
@@ -139,6 +143,7 @@ private val ActionButtonGradient = Brush.horizontalGradient(
 )
 
 
+@SuppressLint("ContextCastToActivity")
 @Composable
 fun StickerPackScreen(
     navController: NavController,
@@ -147,26 +152,48 @@ fun StickerPackScreen(
 ) {
     var isFavorite by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
-    val activity = context as? Activity
+    val activity = LocalContext.current as Activity
     val rateSubmittedEvent: String? by viewModel.rateSubmittedEvent.observeAsState("")
     val isFollowing by viewModel.isFollowing.observeAsState(false)
     val isFollowLoading by viewModel.isFollowLoading.observeAsState(false)
     var showLoginDialog by rememberSaveable { mutableStateOf(false) }
+
+    val billingManager = remember { BillingManager(activity) }
+    var showPremium by rememberSaveable { mutableStateOf(false) }
+    val isLoadingProducts by billingManager.isLoadingProducts.collectAsState()
+    val purchaseError by billingManager.purchaseError.collectAsState()
+    val livePrices by billingManager.prices.collectAsState()
+    DisposableEffect(Unit) {
+        billingManager.startConnection()
+        onDispose { billingManager.endConnection() }
+    }
+    LaunchedEffect(purchaseError) {
+        purchaseError?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            billingManager.clearPurchaseError()
+        }
+    }
+    PremiumDialog(
+        show = showPremium,
+        onDismiss = {
+            showPremium = false },
+        onBuy = { plan ->
+            if(Prefs.getBoolean("LOGGED")){
+                billingManager.launchPurchase(activity, plan)
+            } else {
+                showPremium = false
+                showLoginDialog = true
+            }
+
+        },
+        prices = livePrices,
+        isLoading = isLoadingProducts
+    )
     DialogLogin(
         show = showLoginDialog,
         onDismiss = {
             showLoginDialog = false
         },
-    )
-    var showPremium by rememberSaveable { mutableStateOf(false) }
-    PremiumDialog(
-        show = showPremium,
-        onDismiss = { showPremium = false },
-        onBuy = { plan ->
-            showPremium = false
-        },
-        onContact = {
-        }
     )
     LaunchedEffect(rateSubmittedEvent) {
         if (!rateSubmittedEvent.isNullOrBlank()) {

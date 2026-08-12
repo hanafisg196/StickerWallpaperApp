@@ -222,10 +222,13 @@ fun WallpaperScreen(
             wallpaperPagingGrid(
                 data = activeWallpapers,
                 adInterval = 6,
-                adContent = {
+                adContent = { position ->
                     AdMobCardBanner(
-                        modifier = Modifier.fillMaxWidth(),
-                        heightDp = 250
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        heightDp = 330,
+                        cacheKey = "wallpaper_grid_ad_$position"
                     )
                 }
             ) {

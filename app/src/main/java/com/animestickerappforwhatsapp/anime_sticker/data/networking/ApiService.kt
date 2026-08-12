@@ -16,6 +16,7 @@ import com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack
 import com.animestickerappforwhatsapp.anime_sticker.data.model.TokenResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.UploadPackResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.UserFollow
+import com.animestickerappforwhatsapp.anime_sticker.data.model.VersionResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Wallpaper
 import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperCategories
 import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperCategory
@@ -41,6 +42,11 @@ import java.net.URLEncoder
 
 
 object ApiService {
+    suspend fun HttpClient.checkVersion(code : Int): Result<VersionResponse> =
+        getResults<VersionResponse> {
+            url("${HttpRoutes.CHECK_VERSION}${code}/${SECURE_KEY}/${ITEM_PURCHASE_CODE}")
+            method = HttpMethod.Get
+        }
     suspend fun HttpClient.getSlide(): Result<List<Slide>> =
         getResults<List<Slide>> {
             url(HttpRoutes.SLIDE)
@@ -256,6 +262,13 @@ object ApiService {
             }
             ))
         }
+    suspend fun HttpClient.addDevice(
+        tkn : String
+    ): Result<TokenResponse> =
+        getResults<TokenResponse> {
+            url("${HttpRoutes.FIREBASE_DEVICE_TOKEN}${tkn}/${SECURE_KEY}/${ITEM_PURCHASE_CODE}")
+            method = HttpMethod.Get
+        }
     suspend fun HttpClient.getWallpaperSlide(): Result<List<WallpaperSlide>> {
         return getResults<List<WallpaperSlide>> {
             url(HttpRoutes.WALLPAPER_SLIDE)
@@ -319,4 +332,5 @@ object ApiService {
             url("${HttpRoutes.WALLPAPERS_POPULAR}?page=${page}")
             method = HttpMethod.Get
         }
+
 }

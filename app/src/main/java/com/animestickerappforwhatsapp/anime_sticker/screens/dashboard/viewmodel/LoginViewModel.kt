@@ -1,8 +1,13 @@
 package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel
 
+import android.annotation.SuppressLint
 import android.content.Context
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.animestickerappforwhatsapp.anime_sticker.R
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.Result
 import com.animestickerappforwhatsapp.anime_sticker.data.repository.NetworkRepository
 import com.animestickerappforwhatsapp.anime_sticker.helper.GoogleAuthClient
@@ -22,7 +27,6 @@ sealed interface LoginStep {
 
 data class LoginUiState(
     val step: LoginStep = LoginStep.ChooseMethod,
-    val privacyAccepted: Boolean = false,
     val nameInput: String = "",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
@@ -35,6 +39,25 @@ class LoginViewModel(
     private val prefManager: PrefManagerCompat
 ) : ViewModel() {
 
+    private val _images = mutableStateListOf(
+        R.drawable.geto,
+        R.drawable.gojo,
+        R.drawable.naruto,
+        R.drawable.eren,
+        R.drawable.bochii,
+        R.drawable.anya,
+        R.drawable.kafka,
+        R.drawable.kaiju,
+        R.drawable.sukun,
+        R.drawable.bochi,
+    )
+    @SuppressLint("MutableCollectionMutableState")
+    val images: State<List<Int>> = mutableStateOf(_images)
+
+    fun loadMoreImages() {
+        _images.addAll(_images)
+    }
+
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
@@ -46,21 +69,14 @@ class LoginViewModel(
                 .getOrDefault("")
         }
     }
+
     fun consumeLoginSuccess() {
         _uiState.update { it.copy(loginSuccess = false) }
     }
-    fun onPrivacyCheckedChange(checked: Boolean) {
-        _uiState.update { it.copy(privacyAccepted = checked) }
-    }
 
     fun onGoogleLoginClick(context: Context) {
-        if (!_uiState.value.privacyAccepted) {
-            _uiState.update { it.copy(errorMessage = "Please accept the privacy policy") }
-            return
-        }
         _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {
-
             val googleResult = googleAuthClient.signIn(context)
             val credential = googleResult.getOrElse {
                 _uiState.update { s -> s.copy(isLoading = false, errorMessage = it.message) }
@@ -142,9 +158,11 @@ class LoginViewModel(
     fun consumeError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
+
     fun resetLoginState() {
         _uiState.update { it.copy(loginSuccess = false, step = LoginStep.ChooseMethod) }
     }
+
     companion object {
         private const val DEFAULT_AVATAR =
             "https://lh3.googleusercontent.com/-XdUIqdMkCWA/AAAAAAAAAAI/AAAAAAAAAAA/4252rscbv5M/photo.jpg"

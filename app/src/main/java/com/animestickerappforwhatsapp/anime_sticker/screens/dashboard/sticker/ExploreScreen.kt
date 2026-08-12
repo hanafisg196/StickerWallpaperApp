@@ -58,6 +58,7 @@ import com.animestickerappforwhatsapp.anime_sticker.component.CreatorStoryShimme
 import com.animestickerappforwhatsapp.anime_sticker.component.StickerPackCard
 import com.animestickerappforwhatsapp.anime_sticker.component.stickerPackPagingItems
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Category
+import com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack
 import com.animestickerappforwhatsapp.anime_sticker.data.model.UserFollow
 import com.animestickerappforwhatsapp.anime_sticker.navigation.Screen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.ExploreViewModel
@@ -158,20 +159,21 @@ fun ExploreScreen(
                         Spacer(Modifier.height(16.dp))
                     }
                     stickerPackPagingItems(
-                        data = searchPacks,
+                        data = popularPacks,
                         adInterval = 3,
-                        adContent = {
+                        key = { (it as StickerPack).identifier },
+                        adContent = { adPosition ->
                             AdMobCardBanner(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 16.dp, vertical = 6.dp),
-                                heightDp = 330
+                                cacheKey = "sticker_pack_ad_$adPosition"
                             )
                         }
                     ) {
                         StickerPackCard(
                             navController = navController,
-                            pack = it as com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack
+                            pack = it as StickerPack
                         )
                         Spacer(Modifier.height(14.dp))
                     }
@@ -183,25 +185,23 @@ fun ExploreScreen(
                     stickerPackPagingItems(
                         data = popularPacks,
                         adInterval = 3,
-                        adContent = {
+                        key = { (it as StickerPack).identifier },
+                        adContent = { adPosition ->
                             AdMobCardBanner(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 16.dp, vertical = 6.dp),
-                                heightDp = 330
+                                cacheKey = "sticker_pack_ad_$adPosition"
                             )
                         }
-
                     ) {
                         StickerPackCard(
                             navController = navController,
-                            pack = it as com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack,
-
+                            pack = it as StickerPack
                         )
                         Spacer(Modifier.height(14.dp))
                     }
                 }
-
             }
         }
     }

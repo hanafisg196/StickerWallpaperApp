@@ -1,4 +1,5 @@
 <resources>
-    <string name="app_name">StickerWallpaperApp</string>
-    <string name="live_wallpaper_description">Anime Sticker Live Wallpaper</string>
+    <string name="app_name">+100K Anime Stickers</string>
+    <string name="app_author">ANISUKI DEV</string>
+    <string name="live_wallpaper_description">Anime Sticker Live Wallpapers</string>
 </resources>

@@ -1,9 +1,6 @@
 package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker
 
-import android.util.Log
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,16 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.SafetyCheck
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
@@ -45,13 +35,13 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,16 +53,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
@@ -82,6 +67,8 @@ import com.animestickerappforwhatsapp.anime_sticker.component.stickerPackPagingI
 import com.animestickerappforwhatsapp.anime_sticker.data.model.FavoritePack
 import com.animestickerappforwhatsapp.anime_sticker.helper.PrefManagerCompat
 import com.animestickerappforwhatsapp.anime_sticker.navigation.Screen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DialogLogin
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.ProfilePackViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.UserProfileViewModel
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
 import com.animestickerappforwhatsapp.anime_sticker.utils.FavoriteManager
@@ -93,15 +80,31 @@ private val BrandGradient = Brush.linearGradient(listOf(Color(0xFF6F8CFF), Color
 @Composable
 fun UserProfileScreen(
     navController: NavController,
+    viewModel: ProfilePackViewModel = koinViewModel()
 ) {
-
+    val userId = Prefs.getInt("ID_USER")
+    LaunchedEffect(userId) {
+        viewModel.getMe(userId)
+    }
+    val followers: String by viewModel.followers.observeAsState(initial = "")
+    val following: String by viewModel.following.observeAsState(initial = "")
     val context = LocalContext.current
     val prefManager = remember { PrefManagerCompat(context) }
     var isLoggedIn by rememberSaveable {
         mutableStateOf(prefManager.isLoggedIn())
     }
     var showLogoutDialog by remember { mutableStateOf(false) }
-
+    var showLoginDialog by rememberSaveable { mutableStateOf(false) }
+    DialogLogin(
+        show = showLoginDialog,
+        onDismiss = {
+            showLoginDialog = false
+        },
+        onLoginFinished = {
+            isLoggedIn = prefManager.isLoggedIn()
+            showLoginDialog = false
+        }
+    )
     Scaffold(containerColor = AppColors.BgDark) { padding ->
         Column(
             modifier = Modifier
@@ -111,14 +114,11 @@ fun UserProfileScreen(
             if (isLoggedIn){
                 ProfileTopBar(
                     onStatsClick = { /* TODO: open stats/insights */ },
-                    onSearchClick = { /* TODO: open search */ },
                     onUploadPack = {  navController.navigate(Screen.UploadScreen) },
                     onSettingsClick = { /* TODO: open settings */ },
                     onLogoutClick = { showLogoutDialog = true }
                 )
             }
-
-
             if (isLoggedIn) {
                 ThreadsStyleProfile(
                     navController = navController,
@@ -126,8 +126,8 @@ fun UserProfileScreen(
                     username = prefManager.getString("USERN_USER").ifBlank { "username" },
                     avatarUrl = prefManager.getString("IMAGE_USER").ifBlank { null },
                     bio = "Anime sticker creator",
-                    followersCount = 0,
-                    followingCount = 0,
+                    followersCount = followers,
+                    followingCount = following,
                     onEditClick = { /* TODO: navigate to edit profile */ },
                     onShareClick = { /* TODO: share profile link */ }
                 )
@@ -135,10 +135,16 @@ fun UserProfileScreen(
                 Spacer(Modifier.height(12.dp))
                 ProfileHeader()
                 Spacer(Modifier.height(20.dp))
-                LoginScreen(
-                    onLoginFinished = { isLoggedIn = true },
-                    onOpenPrivacyPolicy = { }
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    NotLoggedInCard(onGoogleClick = {
+                        showLoginDialog = true
+                    })
+                }
             }
         }
     }
@@ -172,7 +178,6 @@ fun UserProfileScreen(
 @Composable
 private fun ProfileTopBar(
     onStatsClick: () -> Unit,
-    onSearchClick: () -> Unit,
     onUploadPack: () -> Unit,
     onSettingsClick: () -> Unit,
     onLogoutClick: () -> Unit
@@ -279,8 +284,8 @@ private fun ThreadsStyleProfile(
     username: String,
     avatarUrl: String?,
     bio: String,
-    followersCount: Int,
-    followingCount: Int,
+    followersCount: String,
+    followingCount: String,
     onEditClick: () -> Unit,
     onShareClick: () -> Unit = {}
 ) {
@@ -358,17 +363,17 @@ private fun ThreadsStyleProfile(
                 .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Button(
-                onClick = onEditClick,
-                modifier = Modifier.weight(1f).height(42.dp),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AppColors.AccentPink,
-                    contentColor = Color.White
-                )
-            ) {
-                Text("Edit profile", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
+//            Button(
+//                onClick = onEditClick,
+//                modifier = Modifier.weight(1f).height(42.dp),
+//                shape = RoundedCornerShape(10.dp),
+//                colors = ButtonDefaults.buttonColors(
+//                    containerColor = AppColors.AccentPink,
+//                    contentColor = Color.White
+//                )
+//            ) {
+//                Text("Edit profile", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+//            }
         }
 
         Spacer(Modifier.height(22.dp))
@@ -380,10 +385,10 @@ private fun ThreadsStyleProfile(
 }
 
 @Composable
-private fun StatPill(count: Int, label: String) {
+private fun StatPill(count: String, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = count.toString(),
+            text = count,
             color = AppColors.TextPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
@@ -540,49 +545,71 @@ private fun MyContent(
         }
     }
 }
+
+
 @Composable
-private fun EmptyPacksState() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 24.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(AppColors.SurfaceCard.copy(alpha = 0.4f))
-            .border(
-                width = 1.dp,
-                color = Color.White.copy(alpha = 0.08f),
-                shape = RoundedCornerShape(16.dp)
-            )
-            .padding(vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
+fun NotLoggedInCard(onGoogleClick: () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+        Column(
             modifier = Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF6F8CFF).copy(alpha = 0.25f), Color(0xFFB16FFF).copy(alpha = 0.25f)))),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(AppColors.SurfaceCard)
+                .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(24.dp))
+                .padding(vertical = 36.dp, horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Default.Article,
-                contentDescription = null,
-                tint = AppColors.AccentPink,
-                modifier = Modifier.size(24.dp)
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.06f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = AppColors.TextSecondary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Text(
+                "You're not logged in",
+                color = AppColors.TextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
             )
+            Spacer(Modifier.height(7.dp))
+            Text(
+                "Log in to save packs, follow creators,\nand sync your profile",
+                color = AppColors.TextSecondary.copy(alpha = 0.6f),
+                fontSize = 12.5.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 18.sp
+            )
+            Spacer(Modifier.height(26.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White)
+                    .clickable { onGoogleClick() }
+                    .padding(vertical = 13.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("G", color = Color(0xFF4285F4), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(9.dp))
+                Text(
+                    "Continue with Google",
+                    color = Color(0xFF1F1F1F),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = "No packs yet",
-            color = AppColors.TextPrimary,
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "Packs you create will show up here",
-            color = AppColors.TextSecondary.copy(alpha = 0.7f),
-            fontSize = 11.5.sp,
-            textAlign = TextAlign.Center
-        )
     }
 }

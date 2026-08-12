@@ -16,11 +16,14 @@ import com.animestickerappforwhatsapp.anime_sticker.data.model.StickerDetail
 import com.animestickerappforwhatsapp.anime_sticker.data.model.TokenResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.UploadPackResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.UserFollow
+import com.animestickerappforwhatsapp.anime_sticker.data.model.VersionResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Wallpaper
 import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperSlide
 import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperTags
 import com.animestickerappforwhatsapp.anime_sticker.data.model.toRegisterResult
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.addDevice
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.addRate
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.checkVersion
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.doFollow
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.editToken
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getCategoryAll
@@ -63,6 +66,9 @@ import java.io.File
 class NetworkRepository(
     private val httpClient: HttpClient,
 ) {
+    suspend fun checkVersion(
+        code : Int
+    ): Result<VersionResponse> = httpClient.checkVersion(code)
     suspend fun slide(): Result<List<Slide>> = httpClient.getSlide()
     suspend fun allCategories(): Result<List<Category>> = httpClient.getCategoryAll()
     suspend fun popularCategories(): Result<List<Category>> = httpClient.getCategoryPopular()
@@ -295,5 +301,7 @@ class NetworkRepository(
             }
         }
     ).flow
+    suspend fun addDevice(tkn : String): Result<TokenResponse> =
+        httpClient.addDevice(tkn)
 
 }

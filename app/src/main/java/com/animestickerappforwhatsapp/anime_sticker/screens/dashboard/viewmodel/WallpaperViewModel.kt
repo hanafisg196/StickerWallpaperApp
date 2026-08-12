@@ -63,6 +63,8 @@ class WallpaperViewModel(
         }
     }
 
+    private val _wallpaperId = MutableLiveData<Int>()
+    val wallpaperId: LiveData<Int> = _wallpaperId
     private val _isWallpaperLoading = MutableLiveData(false)
     val isWallpaperLoading: LiveData<Boolean> = _isWallpaperLoading
 
@@ -108,6 +110,7 @@ class WallpaperViewModel(
                     _downloads.value = result.value.downloadCount
                     _wallpaperTitle.value = result.value.title
                     _type.value = result.value.type
+                    _wallpaperId.value = result.value.id
                     _isWallpaperLoading.value = false
                 }
                 is Result.Loading -> {
