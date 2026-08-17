@@ -1,5 +1,6 @@
 package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker
 
+import android.util.Log
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,8 +30,6 @@ import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -68,6 +67,7 @@ import com.animestickerappforwhatsapp.anime_sticker.data.model.FavoritePack
 import com.animestickerappforwhatsapp.anime_sticker.helper.PrefManagerCompat
 import com.animestickerappforwhatsapp.anime_sticker.navigation.Screen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DialogLogin
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.MainViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.ProfilePackViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.UserProfileViewModel
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
@@ -80,14 +80,18 @@ private val BrandGradient = Brush.linearGradient(listOf(Color(0xFF6F8CFF), Color
 @Composable
 fun UserProfileScreen(
     navController: NavController,
-    viewModel: ProfilePackViewModel = koinViewModel()
+    viewModel: ProfilePackViewModel = koinViewModel(),
+    mainViewModel: MainViewModel = koinViewModel()
 ) {
     val userId = Prefs.getInt("ID_USER")
     LaunchedEffect(userId) {
         viewModel.getMe(userId)
+        viewModel.setUserId(userId)
     }
-    val followers: String by viewModel.followers.observeAsState(initial = "")
-    val following: String by viewModel.following.observeAsState(initial = "")
+    val followers: String by viewModel.followers.observeAsState(initial = "0")
+    val following: String by viewModel.following.observeAsState(initial = "0")
+    Log.d("following", following)
+    Log.d("followers", followers)
     val context = LocalContext.current
     val prefManager = remember { PrefManagerCompat(context) }
     var isLoggedIn by rememberSaveable {
@@ -101,7 +105,8 @@ fun UserProfileScreen(
             showLoginDialog = false
         },
         onLoginFinished = {
-            isLoggedIn = prefManager.isLoggedIn()
+            mainViewModel.onLoginSuccess()
+            isLoggedIn = true
             showLoginDialog = false
         }
     )
@@ -156,9 +161,10 @@ fun UserProfileScreen(
             text = { Text("You'll need to log in again to save packs and follow creators.") },
             confirmButton = {
                 TextButton(onClick = {
-                    prefManager.clearSession()
+                    mainViewModel.onLogout()
                     isLoggedIn = false
                     showLogoutDialog = false
+
                 }) {
                     Text("Log out", color = AppColors.AccentPink, fontWeight = FontWeight.SemiBold)
                 }

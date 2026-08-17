@@ -227,7 +227,6 @@ fun WallpaperScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 6.dp),
-                        heightDp = 330,
                         cacheKey = "wallpaper_grid_ad_$position"
                     )
                 }

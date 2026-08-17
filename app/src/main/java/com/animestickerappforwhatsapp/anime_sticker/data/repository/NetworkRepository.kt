@@ -58,6 +58,7 @@ import com.animestickerappforwhatsapp.anime_sticker.data.networking.NextPageAwar
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.PagedResult
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.Result
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ResultPagingSource
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ResultPagingWallpaperSource
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.map
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.Flow
@@ -212,7 +213,7 @@ class NetworkRepository(
     fun getWallpaperCategories(): Flow<PagingData<Any>> = Pager(
         config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
         pagingSourceFactory = {
-            ResultPagingSource { page, _ ->
+            ResultPagingWallpaperSource { page, _ ->
                 httpClient.getWallpaperCategories(page).map { it.data }
             }
         }
@@ -221,7 +222,7 @@ class NetworkRepository(
     fun getWallpaperTags(): Flow<PagingData<Any>> = Pager(
         config = PagingConfig(pageSize = 10, initialLoadSize = 10, enablePlaceholders = false),
         pagingSourceFactory = {
-            ResultPagingSource { page, _ ->
+            ResultPagingWallpaperSource { page, _ ->
                 httpClient.getWallpaperTags(page).map { it.data }
             }
         }

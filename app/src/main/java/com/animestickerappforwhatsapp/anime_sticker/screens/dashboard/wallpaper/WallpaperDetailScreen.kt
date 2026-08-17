@@ -112,17 +112,22 @@ import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.HttpRoutes
+import com.animestickerappforwhatsapp.anime_sticker.helper.PrefManagerCompat
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DialogLogin
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.PremiumDialog
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component.LoadingDialog
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.MainViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.StickerDetailViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.WallpaperViewModel
 import com.animestickerappforwhatsapp.anime_sticker.service.LiveWallpaperService
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.AccentColor
 import com.animestickerappforwhatsapp.anime_sticker.utils.AdManager
-import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobBanner
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobCardBanner
+import com.animestickerappforwhatsapp.anime_sticker.utils.BannerSize
 import com.animestickerappforwhatsapp.anime_sticker.utils.BillingManager
+import com.animestickerappforwhatsapp.anime_sticker.utils.CheckSubs
+import com.animestickerappforwhatsapp.anime_sticker.utils.DownloadProgressDialog
 import com.animestickerappforwhatsapp.anime_sticker.utils.findActivity
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.Dispatchers
@@ -130,7 +135,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import java.io.File
-
+import com.animestickerappforwhatsapp.anime_sticker.utils.downloadWallpaper
 
 @SuppressLint("ContextCastToActivity")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -139,6 +144,7 @@ fun WallpaperDetailScreen(
     navController: NavController,
     viewModel: WallpaperViewModel = koinViewModel(),
     reportModel : StickerDetailViewModel = koinViewModel(),
+    mainViewModel: MainViewModel = koinViewModel(),
     id: Int,
     initialThumbnailUrl: String = "",
 ) {
@@ -172,7 +178,6 @@ fun WallpaperDetailScreen(
         targetValue = if (isFavorite) 1.15f else 1f,
         label = "favoriteScale"
     )
-
     var showDetailsSheet by remember { mutableStateOf(false) }
     var showDialogSetWallpaperImage by remember { mutableStateOf(false) }
     val detailsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -194,9 +199,9 @@ fun WallpaperDetailScreen(
     val isLoadingProducts by billingManager.isLoadingProducts.collectAsState()
     val purchaseError by billingManager.purchaseError.collectAsState()
     val livePrices by billingManager.prices.collectAsState()
-    DisposableEffect(Unit) {
-        billingManager.startConnection()
-        onDispose { billingManager.endConnection() }
+    val prefManager = remember { PrefManagerCompat(context) }
+    var isLoggedIn by rememberSaveable {
+        mutableStateOf(prefManager.isLoggedIn())
     }
     LaunchedEffect(purchaseError) {
         purchaseError?.let { message ->
@@ -205,6 +210,17 @@ fun WallpaperDetailScreen(
         }
     }
     var showPremium by rememberSaveable { mutableStateOf(false) }
+    DialogLogin(
+        show = showLoginDialog,
+        onDismiss = {
+            showLoginDialog = false
+        },
+        onLoginFinished = {
+            mainViewModel.onLoginSuccess()
+            isLoggedIn = true
+            showLoginDialog = false
+        }
+    )
     PremiumDialog(
         show = showPremium,
         onDismiss = {
@@ -221,12 +237,6 @@ fun WallpaperDetailScreen(
         prices = livePrices,
         isLoading = isLoadingProducts
     )
-    DialogLogin(
-        show = showLoginDialog,
-        onDismiss = {
-            showLoginDialog = false
-        },
-    )
     if (showDialogSetWallpaperImage) {
         BottomApplyWallpaperSheet(
             context = context,
@@ -237,7 +247,6 @@ fun WallpaperDetailScreen(
             onRemoveAdsClick = {
                 showDialogSetWallpaperImage = false
                 showPremium = true
-
             }
         )
     }
@@ -253,7 +262,6 @@ fun WallpaperDetailScreen(
         )
 
     Box(modifier = Modifier.fillMaxSize()) {
-
         WallpaperMedia(
             url = imageUrl,
             thumbnailUrl = thumbnailUrl,
@@ -367,14 +375,16 @@ fun WallpaperDetailScreen(
                     .background(Color.White.copy(alpha = 0.12f)),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                MinimalActionItem(
-                    icon = Icons.Outlined.Download,
-                    label = "Download",
-                    modifier = Modifier.weight(1f),
-                    onClick = {
 
+                DownloadWallpaperButton(
+                    wallpaper = imageUrl,
+                    isPremium = isPremium,
+                    modifier = Modifier.weight(1f),
+                    onRemoveAdsClick = {
+                        showPremium = true
                     }
                 )
+
                 Box(
                     modifier = Modifier
                         .width(1.dp)
@@ -396,7 +406,11 @@ fun WallpaperDetailScreen(
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color.Black.copy(alpha = 0.35f))
             ) {
-                AdMobBanner(modifier = Modifier.fillMaxWidth())
+                AdMobCardBanner(
+                    modifier = Modifier.fillMaxWidth(),
+                    adSize = BannerSize.STANDARD,
+                    cacheKey = "wallapepr_retangle_baner$wallpaperId"
+                )
             }
         }
         if (showDetailsSheet) {
@@ -429,6 +443,7 @@ fun WallpaperDetailScreen(
             }
         }
     }
+
 }
 
 @Composable
@@ -879,23 +894,36 @@ private fun BottomApplyWallpaperSheet(
     val activity = context.findActivity()
     val sheetScope = rememberCoroutineScope()
     val modalBottomSheetState = rememberModalBottomSheetState()
+
     var showLoadingDialog by remember { mutableStateOf(false) }
     var selectedFlag by remember { mutableStateOf<Int?>(null) }
     var isProcessingAd by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showPremiumChoiceDialog by remember { mutableStateOf(false) }
+    var isDownloading by remember { mutableStateOf(false) }
+
+    val isUserSubscribed = CheckSubs.checkSubscribe()
+
+    if (isDownloading) {
+        DownloadProgressDialog(
+            onDismissRequest = { isDownloading = false }
+        )
+    }
+
     if (showLoadingDialog) {
         LoadingDialog(
             text = if (isVideo) "Downloading wallpaper...." else "Applying wallpaper...",
             onDismiss = { showLoadingDialog = false }
         )
     }
+
     if (isProcessingAd) {
         LoadingDialog(
-            text = "Loading rewarded ad...",
+            text = "Loading ad...",
             onDismiss = { isProcessingAd = false }
         )
     }
+
     if (showPremiumChoiceDialog) {
         PremiumWallpaperChoiceDialog(
             onWatchAd = {
@@ -904,6 +932,8 @@ private fun BottomApplyWallpaperSheet(
                 AdManager.showRewarded(
                     activity = activity,
                     onUserEarnedReward = { _, _ ->
+                        isProcessingAd = false
+                        // PERBAIKAN: Panggil pendingAction yang sudah disimpan sebelumnya
                         pendingAction?.invoke()
                         pendingAction = null
                     },
@@ -931,10 +961,15 @@ private fun BottomApplyWallpaperSheet(
     }
 
     fun requestApply(action: () -> Unit) {
-        if (isPremium) {
-            pendingAction = action
+        if (isPremium && !isUserSubscribed) {
+            pendingAction = action // <-- PENTING: Harus disimpan di sini!
             showPremiumChoiceDialog = true
+            return
         } else {
+            if (isUserSubscribed) {
+                action()
+                return
+            }
             isProcessingAd = true
             AdManager.showInterstitial(
                 activity = activity,
@@ -949,6 +984,7 @@ private fun BottomApplyWallpaperSheet(
             )
         }
     }
+
     fun applyImageWallpaper(flag: Int) {
         if (imageUrl.isBlank()) return
         selectedFlag = flag
@@ -1063,7 +1099,7 @@ private fun BottomApplyWallpaperSheet(
                     )
                     Text(
                         text = if (isVideo)
-                          "This wallpaper will be set as a live wallpaper."
+                            "This wallpaper will be set as a live wallpaper."
                         else
                             "Select the location where the wallpaper will be applied.",
                         color = AppColors.TextSecondary,
@@ -1072,6 +1108,25 @@ private fun BottomApplyWallpaperSheet(
                 }
             }
 
+            WallpaperOptionCard(
+                icon = Icons.Outlined.Download,
+                title = "Download to Gallery",
+                subtitle = "Save file directly to your device",
+                accent = AppColors.AccentBlue,
+                isLoading = false,
+                onClick = {
+                    requestApply {
+                        isDownloading = true
+                        downloadWallpaper(
+                            context = context,
+                            mediaUrl = imageUrl
+                        )
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
             if (isVideo) {
                 WallpaperOptionCard(
                     icon = Icons.Outlined.Wallpaper,
@@ -1079,7 +1134,7 @@ private fun BottomApplyWallpaperSheet(
                     subtitle = "Open system live wallpaper settings",
                     accent = AppColors.AccentBlue,
                     isLoading = showLoadingDialog,
-                    onClick = { requestApply { applyVideoWallpaper() } } // <-- diganti
+                    onClick = { requestApply { applyVideoWallpaper() } }
                 )
             } else {
                 WallpaperOptionCard(
@@ -1088,7 +1143,7 @@ private fun BottomApplyWallpaperSheet(
                     subtitle = "Apply to home screen",
                     accent = AppColors.AccentBlue,
                     isLoading = showLoadingDialog && selectedFlag == WallpaperManager.FLAG_SYSTEM,
-                    onClick = { requestApply { applyImageWallpaper(WallpaperManager.FLAG_SYSTEM) } } // <-- diganti
+                    onClick = { requestApply { applyImageWallpaper(WallpaperManager.FLAG_SYSTEM) } }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 WallpaperOptionCard(
@@ -1097,7 +1152,7 @@ private fun BottomApplyWallpaperSheet(
                     subtitle = "Apply to lock screen",
                     accent = AppColors.accentMagenta,
                     isLoading = showLoadingDialog && selectedFlag == WallpaperManager.FLAG_LOCK,
-                    onClick = { requestApply { applyImageWallpaper(WallpaperManager.FLAG_LOCK) } } // <-- diganti
+                    onClick = { requestApply { applyImageWallpaper(WallpaperManager.FLAG_LOCK) } }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 WallpaperOptionCard(
@@ -1298,4 +1353,121 @@ private fun ReportButton(
             modifier = Modifier.size(18.dp)
         )
     }
+}
+@Composable
+fun DownloadWallpaperButton(
+    wallpaper: String,
+    isPremium: Boolean,
+    modifier: Modifier = Modifier,
+    onRemoveAdsClick: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    val activity = context.findActivity()
+
+    var isDownloading by remember { mutableStateOf(false) }
+    var showPremiumChoiceDialog by remember { mutableStateOf(false) }
+    var isProcessingAd by remember { mutableStateOf(false) }
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    // Bungkus dengan remember agar tidak dieksekusi terus-menerus saat Recomposition
+    val isUserSubscribed = remember { CheckSubs.checkSubscribe() }
+
+    if (isDownloading) {
+        DownloadProgressDialog(
+            onDismissRequest = { isDownloading = false }
+        )
+    }
+
+    if (showPremiumChoiceDialog) {
+        PremiumWallpaperChoiceDialog(
+            onWatchAd = {
+                showPremiumChoiceDialog = false
+
+                if (activity == null) {
+                    Log.e("WallpaperSheet", "Activity is null")
+                    pendingAction = null
+                    return@PremiumWallpaperChoiceDialog
+                }
+
+                isProcessingAd = true
+
+                // 1. Buat flag untuk mencatat status reward
+                var hasEarnedReward = false
+
+                AdManager.showRewarded(
+                    activity = activity,
+                    onUserEarnedReward = { _, _ ->
+                        // 2. Tandai bahwa user sukses menonton sampai dapat reward
+                        hasEarnedReward = true
+                    },
+                    onDismissed = {
+                        isProcessingAd = false
+                        // 3. Panggil aksi download HANYA setelah iklan benar-benar ditutup
+                        if (hasEarnedReward) {
+                            pendingAction?.invoke()
+                        }
+                        pendingAction = null
+                    },
+                    onFailedToShow = { errorMsg ->
+                        isProcessingAd = false
+                        pendingAction = null
+                        Log.e("WallpaperSheet", "Rewarded failed to appear: $errorMsg")
+                    }
+                )
+            },
+            onRemoveAds = {
+                showPremiumChoiceDialog = false
+                pendingAction = null
+                onRemoveAdsClick()
+            },
+            onDismiss = {
+                showPremiumChoiceDialog = false
+                pendingAction = null
+            }
+        )
+    }
+
+    fun requestApply(action: () -> Unit) {
+        if (isPremium && !isUserSubscribed) {
+            pendingAction = action
+            showPremiumChoiceDialog = true
+        } else {
+            if (isUserSubscribed) {
+                action()
+                return
+            }
+
+            if (activity == null) {
+                action()
+                return
+            }
+
+            isProcessingAd = true
+            AdManager.showInterstitial(
+                activity = activity,
+                onDismissed = {
+                    isProcessingAd = false
+                    action()
+                },
+                onFailedToShow = {
+                    isProcessingAd = false
+                    action()
+                }
+            )
+        }
+    }
+
+    MinimalActionItem(
+        icon = Icons.Outlined.Download,
+        label = "Download",
+        modifier = modifier,
+        onClick = {
+            if (wallpaper.isNotBlank()) {
+                requestApply {
+                    isDownloading = true
+                    downloadWallpaper(context, wallpaper)
+                }
+            }
+        }
+    )
 }

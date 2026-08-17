@@ -3,9 +3,6 @@ package com.animestickerappforwhatsapp.anime_sticker.data.networking
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 
-
-
-
 open class ResultPagingSource(private val pagingData: suspend (page: Int, pageSize: Int) -> Result<List<Any>>) :
     PagingSource<Int, Any>() {
 
@@ -19,7 +16,7 @@ open class ResultPagingSource(private val pagingData: suspend (page: Int, pageSi
                         when (this) {
                             is Result.Success -> LoadResult.Page(
                                 data = value,
-                                prevKey = _page.takeIf { it > 0 }?.dec(),   // <- sesuaikan juga
+                                prevKey = _page.takeIf { it > 0}?.dec(),
                                 nextKey = if (value.isEmpty()) null else _page.inc()
                             )
                             is Result.Error -> LoadResult.Error(throwable)

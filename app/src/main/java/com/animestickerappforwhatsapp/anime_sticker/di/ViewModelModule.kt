@@ -41,7 +41,5 @@ val provideViewModelModule = module {
     viewModel {
         WallpaperViewModel(get())
     }
-    viewModel {
-        MainViewModel(get())
-    }
+
 }

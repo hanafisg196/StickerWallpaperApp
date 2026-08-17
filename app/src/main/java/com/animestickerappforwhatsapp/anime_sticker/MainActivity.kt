@@ -14,9 +14,17 @@ import com.animestickerappforwhatsapp.anime_sticker.navigation.Screen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.MainViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdManager
 import com.animestickerappforwhatsapp.anime_sticker.utils.AdsIdsHandler
+import com.animestickerappforwhatsapp.anime_sticker.utils.CheckPremiumUser
+import com.animestickerappforwhatsapp.anime_sticker.utils.ConsentManager
 import com.animestickerappforwhatsapp.anime_sticker.utils.FCMTokenHandler
 import com.animestickerappforwhatsapp.anime_sticker.utils.RequestNotificationPermissionDialog
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -27,17 +35,30 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleNotificationIntent(intent)
+        val consentManager = ConsentManager(this)
+        consentManager.gatherConsent { canRequestAds ->
+            if (canRequestAds) {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    MobileAds.initialize(
+                        this@MainActivity,
+                        InitializationConfig.Builder("ca-app-pub-3792678969480513~5249357094").build()
+                    ) {
+                        AdManager.startPreloading()
+                    }
+                }
+            }
+        }
         setContent {
             RequestNotificationPermissionDialog()
             AdsIdsHandler(viewModel = viewModel)
             FCMTokenHandler(viewModel = viewModel)
+            CheckPremiumUser(viewModel = viewModel)
             NavigationStack(
                 pendingDeepLink = pendingDeepLinkScreen,
                 onDeepLinkHandled = { pendingDeepLinkScreen = null }
             )
         }
     }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -52,7 +73,6 @@ class MainActivity : ComponentActivity() {
                 Log.d("FCM_INTENT", "Key: $key -> Value: ${extras.get(key)}")
             }
         }
-
         val fromNotification = intent.getStringExtra("from") == "notification" || extras?.containsKey("type") == true
 
         if (fromNotification) {

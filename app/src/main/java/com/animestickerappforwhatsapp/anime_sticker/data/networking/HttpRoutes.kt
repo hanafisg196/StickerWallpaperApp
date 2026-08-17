@@ -1,13 +1,14 @@
 package com.animestickerappforwhatsapp.anime_sticker.data.networking
 
+import com.animestickerappforwhatsapp.anime_sticker.BuildConfig
+
 object HttpRoutes {
     //Sticker Route
-    val SECURE_KEY : String  = "hm7237aOxvPxMBYR2ZdYQO0lRubrgvXU"
-    var ITEM_PURCHASE_CODE: String = "ITEM_PURCHASE_CODE"
+    val SECURE_KEY get() = BuildConfig.SECURE_KEY
+    val ITEM_PURCHASE_CODE get() = BuildConfig.ITEM_PURCHASE_CODE
 
-
-    var BASE_URL: String? = "https://stik.kyoani-publisher.xyz"
-    val API_URL get() = "$BASE_URL/api"
+    val BASE_URL_STICKER get()  = BuildConfig.BASE_URL_STICKER
+    val API_URL get() = "$BASE_URL_STICKER/api"
     val SLIDE get() = "${API_URL}/slide/all/${SECURE_KEY}/${ITEM_PURCHASE_CODE}"
     val CATEGORY get() = "${API_URL}/category/all/${SECURE_KEY}/${ITEM_PURCHASE_CODE}"
     val CATEGORY_POPULAR get() = "${API_URL}/category/popular/${SECURE_KEY}/${ITEM_PURCHASE_CODE}"
@@ -28,14 +29,13 @@ object HttpRoutes {
     val GET_ME = "${API_URL}/user/get/"
     val DO_REPORT = "${API_URL}/support/add/"
     val FIREBASE_DEVICE_TOKEN = "${API_URL}/device/"
-    val CHECK_USER = "${API_URL}/user/check/"
     val CHECK_VERSION = "${API_URL}/version/check/"
-
+    val CHECK_USER = "${API_URL}/user/check/"
 
 
     //Wallpaper Route
-    const val BASE_URL_WP = "https://volt.kyoani-publisher.xyz"
-    const val API_WP = "$BASE_URL_WP/api"
+    val BASE_URL_WP get() = BuildConfig.BASE_URL_WALLPAPER
+    val API_WP get() = "$BASE_URL_WP/api"
     val IMAGE_URL get() = "${BASE_URL_WP}/storage/"
     val IMAGE_GET get() = "${API_URL}/get/"
     val IMGBB_URL get() = "https://i.ibb.co/"

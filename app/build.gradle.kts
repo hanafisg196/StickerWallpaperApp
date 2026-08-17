@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -18,11 +20,24 @@ android {
         applicationId = "com.animestickerappforwhatsapp.anime_sticker"
         minSdk = 24
         targetSdk = 37
-        versionCode = 52
-        versionName = "3.4.1"
+        versionCode = 56
+        versionName = "4.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
 
+        val properties = Properties()
+        properties.load(project.rootProject.file("local.properties").inputStream())
+
+        buildConfigField ("String","BASE_URL_STICKER","\"${properties.getProperty("BASE_URL_STICKER")}\"")
+        buildConfigField ("String","BASE_URL_WALLPAPER","\"${properties.getProperty("BASE_URL_WALLPAPER")}\"")
+        buildConfigField ("String","SECURE_KEY","\"${properties.getProperty("SECURE_KEY")}\"")
+        buildConfigField ("String","ITEM_PURCHASE_CODE","\"${properties.getProperty("ITEM_PURCHASE_CODE")}\"")
+    }
+    //noinspection WrongGradleMethod
+    android {
+        buildFeatures {
+            buildConfig = true
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -93,8 +108,7 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-video:3.5.0")
     implementation("io.coil-kt.coil3:coil-gif:3.5.0")
 
-    //datastore
-    implementation("androidx.datastore:datastore-preferences:1.2.1")
+
     //pref manager
     implementation("com.pixplicity.easyprefs:EasyPrefs:1.10.0")
 
@@ -122,4 +136,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.17.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
+
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
 }

@@ -102,10 +102,12 @@ import com.animestickerappforwhatsapp.anime_sticker.data.model.RateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.averageRate
 import com.animestickerappforwhatsapp.anime_sticker.data.model.starCount
 import com.animestickerappforwhatsapp.anime_sticker.data.model.totalReviews
+import com.animestickerappforwhatsapp.anime_sticker.helper.PrefManagerCompat
 import com.animestickerappforwhatsapp.anime_sticker.navigation.Screen
 import com.animestickerappforwhatsapp.anime_sticker.provider.addStickerPackToWhatsApp
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DialogLogin
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.PremiumDialog
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.MainViewModel
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.StickerDetailViewModel
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
@@ -119,9 +121,10 @@ import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.PinkAccen
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.PurpleAccent
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.TextGray
 import com.animestickerappforwhatsapp.anime_sticker.utils.AdManager
-import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobBanner
+import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobCardBanner
 import com.animestickerappforwhatsapp.anime_sticker.utils.BannerSize
 import com.animestickerappforwhatsapp.anime_sticker.utils.BillingManager
+import com.animestickerappforwhatsapp.anime_sticker.utils.CheckSubs
 import com.animestickerappforwhatsapp.anime_sticker.utils.FavoriteManager
 import com.animestickerappforwhatsapp.anime_sticker.utils.findActivity
 import com.pixplicity.easyprefs.library.Prefs
@@ -149,6 +152,7 @@ fun StickerPackScreen(
     navController: NavController,
     identifier: Int,
     viewModel: StickerDetailViewModel = koinViewModel(),
+    mainViewModel: MainViewModel = koinViewModel()
 ) {
     var isFavorite by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
@@ -163,6 +167,10 @@ fun StickerPackScreen(
     val isLoadingProducts by billingManager.isLoadingProducts.collectAsState()
     val purchaseError by billingManager.purchaseError.collectAsState()
     val livePrices by billingManager.prices.collectAsState()
+    val prefManager = remember { PrefManagerCompat(context) }
+    var isLoggedIn by rememberSaveable {
+        mutableStateOf(prefManager.isLoggedIn())
+    }
     DisposableEffect(Unit) {
         billingManager.startConnection()
         onDispose { billingManager.endConnection() }
@@ -173,6 +181,17 @@ fun StickerPackScreen(
             billingManager.clearPurchaseError()
         }
     }
+    DialogLogin(
+        show = showLoginDialog,
+        onDismiss = {
+            showLoginDialog = false
+        },
+        onLoginFinished = {
+            mainViewModel.onLoginSuccess()
+            isLoggedIn = true
+            showLoginDialog = false
+        }
+    )
     PremiumDialog(
         show = showPremium,
         onDismiss = {
@@ -184,16 +203,9 @@ fun StickerPackScreen(
                 showPremium = false
                 showLoginDialog = true
             }
-
         },
         prices = livePrices,
         isLoading = isLoadingProducts
-    )
-    DialogLogin(
-        show = showLoginDialog,
-        onDismiss = {
-            showLoginDialog = false
-        },
     )
     LaunchedEffect(rateSubmittedEvent) {
         if (!rateSubmittedEvent.isNullOrBlank()) {
@@ -212,11 +224,7 @@ fun StickerPackScreen(
     LaunchedEffect(addToWhatsAppState) {
         when (val state = addToWhatsAppState) {
             is StickerDetailViewModel.AddToWhatsAppState.Ready -> {
-                if (activity != null) {
-                    addStickerPackToWhatsApp(activity, state.pack)
-                } else {
-                    Toast.makeText(context, "Failed to open WhatsApp", Toast.LENGTH_SHORT).show()
-                }
+                addStickerPackToWhatsApp(activity, state.pack)
             }
             is StickerDetailViewModel.AddToWhatsAppState.Failed -> {
                 Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
@@ -412,7 +420,12 @@ fun StickerPackScreen(
                             UsersRateCard(viewModel = viewModel)
                         }
                         Spacer(Modifier.height(24.dp))
-                        AdMobBanner(modifier = Modifier.fillMaxWidth(), size = BannerSize.ADAPTIVE_LARGE)
+                        if(!CheckSubs.checkSubscribe()){
+                            AdMobCardBanner(
+                                modifier = Modifier.fillMaxWidth(),
+                                cacheKey = "sticker_retangel_baner_$packId"
+                            )
+                        }
                     }
                 }
             }
@@ -859,7 +872,6 @@ private fun StickerBottomBar(
         ) {
         }
     }
-
     if (showPremiumChoiceDialog) {
         PremiumAdChoiceDialog(
             title = "Sticker Pack Premium",
@@ -892,22 +904,28 @@ private fun StickerBottomBar(
     }
 
     fun requestAddToWhatsApp() {
-        if (isPremium) {
+        val isUserSubscribed = CheckSubs.checkSubscribe()
+
+        if (isPremium && !isUserSubscribed) {
             showPremiumChoiceDialog = true
-        } else {
-            isProcessingAd = true
-            AdManager.showInterstitial(
-                activity = activity,
-                onDismissed = {
-                    isProcessingAd = false
-                    viewModel.addToWhatsApp(context, id)
-                },
-                onFailedToShow = {
-                    isProcessingAd = false
-                    viewModel.addToWhatsApp(context, id)
-                }
-            )
+            return
         }
+        if (isUserSubscribed) {
+            viewModel.addToWhatsApp(context, id)
+            return
+        }
+        isProcessingAd = true
+        AdManager.showInterstitial(
+            activity = activity,
+            onDismissed = {
+                isProcessingAd = false
+                viewModel.addToWhatsApp(context, id)
+            },
+            onFailedToShow = {
+                isProcessingAd = false
+                viewModel.addToWhatsApp(context, id)
+            }
+        )
     }
 
     Column(
@@ -1006,7 +1024,14 @@ private fun StickerBottomBar(
                 )
             }
         }
-        AdMobBanner(modifier = Modifier.fillMaxWidth())
+        if(!CheckSubs.checkSubscribe()){
+            AdMobCardBanner(
+                modifier = Modifier.fillMaxWidth(),
+                adSize = BannerSize.STANDARD,
+                cacheKey = "stiker_standard_baner_$id",
+
+            )
+        }
     }
 }
 

@@ -34,7 +34,7 @@ class ProfilePackViewModel(
     fun setUserId(id: Int) {
         _userId.value = id
     }
-    val meId = Prefs.getInt("USER_ID")
+    val meId = Prefs.getInt("ID_USER")
     private val _profile = MutableStateFlow<MeResponse?>(null)
     val profile = _profile.asStateFlow()
 
@@ -58,7 +58,7 @@ class ProfilePackViewModel(
                     _profile.value = data
                     _packs.value = data.valueOf("packs").orEmpty()
                     _followers.value = data.valueOf("followers").orEmpty()
-                    _following.value = data.valueOf("following").orEmpty()
+                    _following.value = data.valueOf("followings").orEmpty()
                 }
                 is Result.Loading -> {
                     Log.d("Get Me", "⏳ Loading...")

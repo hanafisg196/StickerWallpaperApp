@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,8 +42,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -52,9 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.animestickerappforwhatsapp.anime_sticker.screens.DialogPrivacySubscribe
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
 
@@ -80,7 +74,7 @@ fun PremiumDialog(
     onBuy: (PlanType) -> Unit = {},
     onContact: () -> Unit = {},
     prices: Map<PlanType, String?> = emptyMap(),
-    isLoading: Boolean = false // <-- FITUR BARU: Menandai proses query harga/billing
+    isLoading: Boolean = false
 ) {
     if (!show) return
 
@@ -129,10 +123,7 @@ fun PremiumDialog(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-
                 Spacer(Modifier.height(40.dp))
-
-                // Glowing crown badge
                 Box(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
@@ -180,7 +171,7 @@ fun PremiumDialog(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Unlock every premium sticker pack, wallpaper\nand theme — with zero ads.",
+                    "Unlock every premium sticker pack \nand wallpaper — with no ads.",
                     color = AppColors.TextSecondary,
                     fontSize = 14.sp,
                     lineHeight = 19.sp,
@@ -190,8 +181,8 @@ fun PremiumDialog(
                 Spacer(Modifier.height(28.dp))
 
                 PriceOption(
-                    title = "Starter",
-                    subtitle = "1 month access",
+                    title = "Mini",
+                    subtitle = "1 month no ads",
                     price = priceFor(PlanType.STARTER),
                     badge = null,
                     selected = selectedPlan == PlanType.STARTER,
@@ -201,8 +192,8 @@ fun PremiumDialog(
                 Spacer(Modifier.height(12.dp))
 
                 PriceOption(
-                    title = "Plus",
-                    subtitle = "3 months access",
+                    title = "Bloom",
+                    subtitle = "3 months no ads",
                     price = priceFor(PlanType.PLUS),
                     badge = null,
                     selected = selectedPlan == PlanType.PLUS,
@@ -212,10 +203,10 @@ fun PremiumDialog(
                 Spacer(Modifier.height(12.dp))
 
                 PriceOption(
-                    title = "Pro",
-                    subtitle = "6 months access",
+                    title = "Glow",
+                    subtitle = "6 months no ads",
                     price = priceFor(PlanType.PRO),
-                    badge = "POPULAR",
+                    badge = "FAVORITE",
                     selected = selectedPlan == PlanType.PRO,
                     onClick = { selectedPlan = PlanType.PRO }
                 )
@@ -223,10 +214,10 @@ fun PremiumDialog(
                 Spacer(Modifier.height(12.dp))
 
                 PriceOption(
-                    title = "Ultimate",
-                    subtitle = "12 months access",
+                    title = "Luxe",
+                    subtitle = "12 months no ads",
                     price = priceFor(PlanType.ULTIMATE),
-                    badge = "BEST VALUE",
+                    badge = "RECOMMENDED",
                     selected = selectedPlan == PlanType.ULTIMATE,
                     onClick = { selectedPlan = PlanType.ULTIMATE }
                 )
@@ -234,10 +225,10 @@ fun PremiumDialog(
                 Spacer(Modifier.height(12.dp))
 
                 PriceOption(
-                    title = "One Time Payment",
-                    subtitle = "Pay once, yours forever",
+                    title = "Eternal",
+                    subtitle = "Pay once, no ads forever",
                     price = priceFor(PlanType.ONE_TIME),
-                    badge = "BEST DEAL",
+                    badge = "EXCLUSIVE",
                     selected = selectedPlan == PlanType.ONE_TIME,
                     onClick = { selectedPlan = PlanType.ONE_TIME }
                 )

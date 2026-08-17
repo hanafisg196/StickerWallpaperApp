@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.animestickerappforwhatsapp.anime_sticker.component.CategorySlideShimmer
@@ -39,6 +40,7 @@ import com.animestickerappforwhatsapp.anime_sticker.component.StickerPackCard
 import com.animestickerappforwhatsapp.anime_sticker.component.StickerSlideShimmer
 import com.animestickerappforwhatsapp.anime_sticker.component.stickerPackPagingItems
 import com.animestickerappforwhatsapp.anime_sticker.data.model.StickerPack
+import com.animestickerappforwhatsapp.anime_sticker.helper.PrefManagerCompat
 import com.animestickerappforwhatsapp.anime_sticker.navigation.Screen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.DialogLogin
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.PremiumDialog
@@ -46,11 +48,13 @@ import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component.
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component.CategorySlide
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.component.StickerSlide
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.DashboardViewModel
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.MainViewModel
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.AccentPink
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
 import com.animestickerappforwhatsapp.anime_sticker.utils.AdMobCardBanner
 import com.animestickerappforwhatsapp.anime_sticker.utils.BillingManager
 import com.pixplicity.easyprefs.library.Prefs
+import org.koin.androidx.compose.koinViewModel
 
 
 @SuppressLint("ContextCastToActivity")
@@ -59,55 +63,64 @@ import com.pixplicity.easyprefs.library.Prefs
 fun HomeScreen(
     navController: NavController,
     dashboardViewModel: DashboardViewModel,
+    viewModel: MainViewModel = koinViewModel() ,
+    mainViewModel: MainViewModel = koinViewModel()
 ) {
     val activity = LocalContext.current as Activity
-    val billingManager = remember { BillingManager(activity) }
-    val livePrices by billingManager.prices.collectAsState()
-    DisposableEffect(Unit) {
-        billingManager.startConnection()
-        onDispose { billingManager.endConnection() }
-    }
-    var showPremium by rememberSaveable { mutableStateOf(false) }
-    val isLoadingProducts by billingManager.isLoadingProducts.collectAsState()
-    val purchaseError by billingManager.purchaseError.collectAsState()
-
     val context = LocalContext.current
+    val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
+    val livePrices by viewModel.prices.collectAsStateWithLifecycle()
+    val isLoadingProducts by viewModel.isLoadingProducts.collectAsStateWithLifecycle()
+    val purchaseError by viewModel.purchaseError.collectAsStateWithLifecycle()
+    var showPremium by rememberSaveable { mutableStateOf(false) }
+    var showLoginDialog by rememberSaveable { mutableStateOf(false) }
+    val prefManager = remember { PrefManagerCompat(context) }
+    var isLoggedIn by rememberSaveable {
+        mutableStateOf(prefManager.isLoggedIn())
+    }
     LaunchedEffect(purchaseError) {
         purchaseError?.let { message ->
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-            billingManager.clearPurchaseError()
+            viewModel.clearError()
         }
     }
-    var showLoginDialog by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isPremium) {
+        if (isPremium && showPremium) {
+            Toast.makeText(context, "Pembelian berhasil! Fitur Premium aktif.", Toast.LENGTH_SHORT).show()
+            showPremium = false
+        }
+    }
     DialogLogin(
         show = showLoginDialog,
         onDismiss = {
             showLoginDialog = false
         },
+        onLoginFinished = {
+            mainViewModel.onLoginSuccess()
+            isLoggedIn = true
+            showLoginDialog = false
+        }
     )
     PremiumDialog(
         show = showPremium,
         onDismiss = {
             showPremium = false
         },
+        prices = livePrices,
+        isLoading = isLoadingProducts,
         onBuy = { plan ->
             if (Prefs.getBoolean("LOGGED")) {
-                billingManager.launchPurchase(activity, plan)
+                activity.let { act -> viewModel.buyPlan(act, plan) }
             } else {
                 showPremium = false
                 showLoginDialog = true
             }
-
         },
-        prices = livePrices,
-        isLoading = isLoadingProducts
     )
-
     LaunchedEffect(Unit) {
         dashboardViewModel.getSlide()
         dashboardViewModel.getSlideCategories()
     }
-
     val latestPacks = dashboardViewModel.latestPacks.collectAsLazyPagingItems()
     val isSlideLoading by dashboardViewModel.isSlideLoading.observeAsState(initial = false)
     val slides by dashboardViewModel.slides.observeAsState(initial = emptyList())

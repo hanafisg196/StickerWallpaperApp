@@ -15,7 +15,6 @@ import kotlinx.coroutines.withContext
 
 class BillingManager(private val context: Context) {
 
-    // Product IDs yang sudah ACTIVE di Play Console Anda
     private val subscriptionProductIds = mapOf(
         PlanType.STARTER to "starter_1_month",
         PlanType.PLUS to "plus_3_month",
@@ -240,17 +239,32 @@ class BillingManager(private val context: Context) {
     // 4. Query Purchase yang sudah dimiliki
     // -------------------------------------------------------------------
     private suspend fun queryExistingPurchases() {
+        var foundValidPurchase = false
+
         val subsParams = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.SUBS)
             .build()
         val subsResult = withContext(Dispatchers.IO) { billingClient.queryPurchasesAsync(subsParams) }
-        subsResult.purchasesList.forEach { handlePurchase(it) }
+        subsResult.purchasesList.forEach { purchase ->
+            if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
+                foundValidPurchase = true
+            }
+            handlePurchase(purchase)
+        }
 
         val inAppParams = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.INAPP)
             .build()
         val inAppResult = withContext(Dispatchers.IO) { billingClient.queryPurchasesAsync(inAppParams) }
-        inAppResult.purchasesList.forEach { handlePurchase(it) }
+        inAppResult.purchasesList.forEach { purchase ->
+            if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
+                foundValidPurchase = true
+            }
+            handlePurchase(purchase)
+        }
+
+        _isPremium.value = foundValidPurchase
+        Log.d("BillingManager", "queryExistingPurchases selesai. isPremium = $foundValidPurchase")
     }
 
     // -------------------------------------------------------------------
@@ -259,7 +273,7 @@ class BillingManager(private val context: Context) {
     private fun handlePurchase(purchase: Purchase) {
         if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return
 
-        _isPremium.value = true
+        Log.d("BillingManager", "Purchase ditemukan: products=${purchase.products}, acknowledged=${purchase.isAcknowledged}")
 
         if (!purchase.isAcknowledged) {
             scope.launch {

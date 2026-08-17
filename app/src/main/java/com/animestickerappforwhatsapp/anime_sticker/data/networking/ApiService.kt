@@ -1,6 +1,5 @@
 package com.animestickerappforwhatsapp.anime_sticker.data.networking
 
-import android.util.Log
 import com.animestickerappforwhatsapp.anime_sticker.data.model.AddRateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Category
 import com.animestickerappforwhatsapp.anime_sticker.data.model.FollowResponse
@@ -19,13 +18,11 @@ import com.animestickerappforwhatsapp.anime_sticker.data.model.UserFollow
 import com.animestickerappforwhatsapp.anime_sticker.data.model.VersionResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Wallpaper
 import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperCategories
-import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperCategory
 import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperSlide
 import com.animestickerappforwhatsapp.anime_sticker.data.model.WallpaperTags
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Wallpapers
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.HttpRoutes.ITEM_PURCHASE_CODE
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.HttpRoutes.SECURE_KEY
-
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.forms.MultiPartFormDataContent
@@ -67,7 +64,6 @@ object ApiService {
             url("${HttpRoutes.LATEST_PACK}${page}/${order}/${SECURE_KEY}/${ITEM_PURCHASE_CODE}")
             method = HttpMethod.Get
         }
-
     suspend fun HttpClient.getStickerDetail(identifier: Int): Result<StickerDetail> {
         return getResults<StickerDetail> {
             url("${HttpRoutes.STICKER_DETAIL}${identifier}/${SECURE_KEY}/${ITEM_PURCHASE_CODE}")

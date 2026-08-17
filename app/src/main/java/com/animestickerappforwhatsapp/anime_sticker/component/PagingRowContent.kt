@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemKey
 import com.animestickerappforwhatsapp.anime_sticker.ui.components.EmptyData
 
 fun <T : Any> LazyListScope.pagingRowContent(
@@ -59,7 +60,10 @@ fun <T : Any> LazyListScope.pagingRowContent(
         }
 
         else -> {
-            items(data.itemCount) { index ->
+            items(
+                count = data.itemCount,
+                key = data.itemKey { it.hashCode() }
+            ) { index ->
                 val item = data[index]
                 item?.let { content(it) }
             }
