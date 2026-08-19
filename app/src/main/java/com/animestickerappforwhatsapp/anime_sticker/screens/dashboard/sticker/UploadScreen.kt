@@ -1,6 +1,5 @@
 package com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.sticker
 
-
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -9,11 +8,9 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +31,8 @@ import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.CropFree
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Upload
+import androidx.compose.material.icons.outlined.Whatsapp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
@@ -44,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +54,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import com.animestickerappforwhatsapp.anime_sticker.data.model.Category
+import com.animestickerappforwhatsapp.anime_sticker.provider.addStickerPackToWhatsApp
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.CategoryViewModel
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.StickerDetailViewModel
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors
+import com.animestickerappforwhatsapp.anime_sticker.utils.showErrorToast
+import com.animestickerappforwhatsapp.anime_sticker.utils.showSuccessToast
 import com.canhub.cropper.CropImageContract
 import com.canhub.cropper.CropImageContractOptions
 import com.canhub.cropper.CropImageOptions
@@ -62,27 +68,17 @@ import com.canhub.cropper.CropImageView
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
+import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import org.koin.androidx.compose.koinViewModel
 import java.io.File
 import java.io.FileOutputStream
-import androidx.core.graphics.scale
 import androidx.core.graphics.toColorInt
-import com.animestickerappforwhatsapp.anime_sticker.data.model.Category
-import com.animestickerappforwhatsapp.anime_sticker.provider.addStickerPackToWhatsApp
-import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.CategoryViewModel
-import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.viewmodel.StickerDetailViewModel
-import com.animestickerappforwhatsapp.anime_sticker.utils.showErrorToast
-import com.animestickerappforwhatsapp.anime_sticker.utils.showSuccessToast
-import com.pixplicity.easyprefs.library.Prefs
-import org.koin.androidx.compose.koinViewModel
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * State untuk 1 sticker di dalam pack (tray icon + list sticker item)
- */
 data class StickerItem(
     val id: String,
     val uri: Uri,
@@ -122,7 +118,6 @@ fun UploadScreen(
 
     var trayIconUri by remember { mutableStateOf<Uri?>(null) }
     val stickerList = remember { mutableStateListOf<StickerItem>() }
-
 
     var pendingPickedUri by remember { mutableStateOf<Uri?>(null) }
     var isPickingTrayIcon by remember { mutableStateOf(false) }
@@ -173,6 +168,7 @@ fun UploadScreen(
             else -> Unit
         }
     }
+
     fun applyResult(uri: Uri) {
         if (isPickingTrayIcon) {
             trayIconUri = uri
@@ -181,6 +177,7 @@ fun UploadScreen(
         }
     }
 
+    // Menggunakan System Photo Picker Resmi (Tanpa Izin Read Media Storage)
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
@@ -193,9 +190,7 @@ fun UploadScreen(
     fun launchPicker(forTrayIcon: Boolean) {
         isPickingTrayIcon = forTrayIcon
         imagePicker.launch(
-            androidx.activity.result.PickVisualMediaRequest(
-                ActivityResultContracts.PickVisualMedia.ImageOnly
-            )
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
         )
     }
 
@@ -275,7 +270,7 @@ fun UploadScreen(
                 onAddToWhatsApp = {
                     when {
                         packName.isBlank() -> showErrorToast(context, "The pack name cannot be empty.")
-                        trayIconUri == null -> showErrorToast(context, "The publisher cannot be empty.")
+                        trayIconUri == null -> showErrorToast(context, "The tray icon cannot be empty.")
                         stickerList.size < 3 -> showErrorToast(
                             context,
                             "A minimum of 3 stickers is required (now ${stickerList.size})"
@@ -296,7 +291,7 @@ fun UploadScreen(
                 onExport = {
                     when {
                         packName.isBlank() -> showErrorToast(context, "The pack name cannot be empty.")
-                        trayIconUri == null -> showErrorToast(context, "The try icon cannot be empty.")
+                        trayIconUri == null -> showErrorToast(context, "The tray icon cannot be empty.")
                         stickerList.size < 3 -> showErrorToast(
                             context,
                             "A minimum of 3 stickers is required (now ${stickerList.size})"
@@ -328,7 +323,6 @@ fun UploadScreen(
                 }
             )
         }
-
     ) { padding ->
         if (isUploadingSticker){
             Dialog(
@@ -421,7 +415,7 @@ fun UploadScreen(
 
     bgErrorMessage?.let { message ->
         LaunchedEffect(message) {
-            // TODO: ganti dengan SnackbarHost kalau Scaffold-nya sudah pakai SnackbarHostState
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             kotlinx.coroutines.delay(2500.milliseconds)
             bgErrorMessage = null
         }
@@ -847,12 +841,11 @@ private fun ImageActionBottomSheet(
                 ActionOptionCard(
                     modifier = Modifier.weight(1f),
                     icon = Icons.Outlined.AutoFixHigh,
-                    label = "Remove Background",
+                    label = "Remove BG",
                     enabled = !isProcessing,
                     onClick = { onActionSelected(ImageAction.REMOVE_BACKGROUND) }
                 )
             }
-
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -861,46 +854,36 @@ private fun ImageActionBottomSheet(
 @Composable
 private fun ActionOptionCard(
     modifier: Modifier = Modifier,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     enabled: Boolean = true,
-    badge: String? = null,
     onClick: () -> Unit
 ) {
-    Column(
+    Card(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(AppColors.CardDarkLight.copy(alpha = if (enabled) 1f else 0.5f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 16.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .clickable(enabled = enabled, onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = AppColors.CardDark)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (enabled) AppColors.PinkAccent else AppColors.PinkAccent.copy(alpha = 0.5f),
-            modifier = Modifier.size(24.dp)
-        )
-        Text(
-            text = label,
-            color = Color.White,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center
-        )
-        badge?.let {
-            AnimatedVisibility(visible = true, enter = fadeIn(tween(300)), exit = fadeOut()) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(AppColors.AccentPink.copy(alpha = 0.2f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(text = it, color = AppColors.AccentPink, fontSize = 9.sp)
-                }
-            }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (enabled) AppColors.PinkAccent else Color.Gray,
+                modifier = Modifier.size(24.dp)
+            )
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                color = if (enabled) Color.White else Color.Gray,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -912,188 +895,121 @@ private fun UploadBottomBar(
     onAddToWhatsApp: () -> Unit,
     onExport: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(AppColors.BgDark)
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    Surface(
+        color = AppColors.BgDarkSecondary,
+        shadowElevation = 12.dp
     ) {
-        Button(
-            onClick = onAddToWhatsApp,
-            enabled = !isLoading, // <-- HANYA disable saat loading, bukan saat form invalid
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .height(52.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (isFormValid) AppColors.PinkAccent
-                else AppColors.PinkAccent.copy(alpha = 0.5f),
-                disabledContainerColor = AppColors.PinkAccent.copy(alpha = 0.6f)
-            )
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(22.dp),
-                    color = Color.White,
-                    strokeWidth = 2.5.dp
+            // Tombol Outline — Add to WA
+            OutlinedButton(
+                onClick = onAddToWhatsApp,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp),
+                enabled = !isLoading,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.5.dp, AppColors.PinkAccent),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = AppColors.PinkAccent
                 )
-                Spacer(Modifier.width(10.dp))
-                Text("Memproses...", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Color.White)
-            } else {
-                Icon(Icons.Filled.Whatsapp, contentDescription = "Add sticker", modifier = Modifier.size(24.dp), tint = Color.White)
-                Spacer(Modifier.width(8.dp))
-                Text("Add to WhatsApp", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Color.White)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Whatsapp,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Add to WhatsApp",
+                    fontWeight = FontWeight.SemiBold
+                )
             }
-        }
 
-        OutlinedButton(
-            onClick = onExport,
-            enabled = !isLoading,
-            modifier = Modifier.width(56.dp).height(52.dp),
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, AppColors.PinkAccent.copy(alpha = 0.5f)),
-            contentPadding = PaddingValues(0.dp)
-        ) {
-            Icon(Icons.Filled.Upload, contentDescription = "Export", tint = AppColors.PinkAccent)
+            Button(
+                onClick = onExport,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .background(
+                        brush = Brush.horizontalGradient(
+                            colors = if (isFormValid && !isLoading) {
+                                listOf(AppColors.PinkAccent, AppColors.PinkAccent.copy(alpha = 0.7f))
+                            } else {
+                                listOf(Color.Gray, Color.Gray) // biar keliatan disabled
+                            }
+                        ),
+                        shape = RoundedCornerShape(14.dp)
+                    ),
+                enabled = isFormValid && !isLoading,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp
+                )
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Upload,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Upload Pack",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }
 
-
-/**
- * Versi optimized: pakai confidence mask (bukan binary bitmap) + feathering,
- * biar tepi hasil crop lebih presisi & nggak jaggy.
- */
-@SuppressLint("UseKtx")
-private suspend fun removeBackground(context: Context, uri: Uri): Uri? = withContext(Dispatchers.IO) {
+// MLKit Helper Function
+private suspend fun removeBackground(context: Context, imageUri: Uri): Uri? = withContext(Dispatchers.IO) {
     try {
-        val original = context.contentResolver.openInputStream(uri)?.use { input ->
-            BitmapFactory.decodeStream(input)
-        } ?: return@withContext null
+        val inputStream = context.contentResolver.openInputStream(imageUri)
+        val bitmap = BitmapFactory.decodeStream(inputStream) ?: return@withContext null
+        val inputImage = InputImage.fromBitmap(bitmap, 0)
 
-        // ML Kit paling akurat kalau gambar minimal 512x512 (rekomendasi resmi)
-        val minSide = minOf(original.width, original.height)
-        val working = if (minSide < 512) {
-            val scale = 512f / minSide
-            original.scale((original.width * scale).toInt(), (original.height * scale).toInt())
-        } else {
-            original
-        }
-
-        val inputImage = InputImage.fromBitmap(working, 0)
         val options = SubjectSegmenterOptions.Builder()
-            .enableForegroundConfidenceMask() // mask float, bukan bitmap biner
+            .enableForegroundBitmap()
             .build()
         val segmenter = SubjectSegmentation.getClient(options)
 
         val result = segmenter.process(inputImage).await()
-        val maskBuffer = result.foregroundConfidenceMask ?: return@withContext null
-        val mask = FloatArray(working.width * working.height)
-        maskBuffer.rewind()
-        maskBuffer.get(mask)
+        val foregroundBitmap = result.foregroundBitmap ?: return@withContext null
 
-        val refined = buildFeatheredAlphaBitmap(working, mask, working.width, working.height)
-
-        val outputFile = File(context.cacheDir, "sticker_nobg_${System.currentTimeMillis()}.png")
-        FileOutputStream(outputFile).use { out ->
-            refined.compress(Bitmap.CompressFormat.PNG, 100, out)
+        val tempFile = File(context.cacheDir, "bg_removed_${System.currentTimeMillis()}.png")
+        FileOutputStream(tempFile).use { out ->
+            foregroundBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
-        Uri.fromFile(outputFile)
+        Uri.fromFile(tempFile)
     } catch (e: Exception) {
+        e.printStackTrace()
         null
     }
 }
 
-/**
- * Gabungkan warna asli + mask confidence jadi bitmap ARGB dengan tepi halus.
- */
-private fun buildFeatheredAlphaBitmap(
-    source: Bitmap,
-    mask: FloatArray,
-    width: Int,
-    height: Int
-): Bitmap {
-    // 1. Tarik nilai confidence ke arah 0 atau 1 di area yang jelas,
-    //    tapi biarkan transisi halus di batasnya (smoothstep).
-    val curved = FloatArray(mask.size)
-    for (i in mask.indices) {
-        curved[i] = smoothConfidence(mask[i])
-    }
-
-    // 2. Feathering: box blur ringan biar transisi antar pixel nggak patah-patah/noise.
-    val feathered = boxBlur(curved, width, height, radius = 1)
-
-    // 3. Terapkan alpha hasil feathering ke warna asli (RGB tetap dari foto asli,
-    //    jadi tidak ada halo warna aneh di tepi).
-    val pixels = IntArray(width * height)
-    source.getPixels(pixels, 0, width, 0, 0, width, height)
-
-    val output = IntArray(width * height)
-    for (i in pixels.indices) {
-        val alpha = (feathered[i].coerceIn(0f, 1f) * 255).toInt()
-        val rgb = pixels[i] and 0x00FFFFFF
-        output[i] = (alpha shl 24) or rgb
-    }
-
-    return Bitmap.createBitmap(output, width, height, Bitmap.Config.ARGB_8888)
-}
-
-private fun smoothConfidence(value: Float): Float {
-    val low = 0.15f
-    val high = 0.85f
-    return when {
-        value <= low -> 0f
-        value >= high -> 1f
-        else -> {
-            val t = (value - low) / (high - low)
-            t * t * (3f - 2f * t) // smoothstep
-        }
-    }
-}
-
-private fun boxBlur(input: FloatArray, width: Int, height: Int, radius: Int): FloatArray {
-    val temp = FloatArray(input.size)
-    val output = FloatArray(input.size)
-
-    // horizontal pass
-    for (y in 0 until height) {
-        for (x in 0 until width) {
-            var sum = 0f
-            var count = 0
-            for (dx in -radius..radius) {
-                val nx = x + dx
-                if (nx in 0 until width) {
-                    sum += input[y * width + nx]
-                    count++
-                }
-            }
-            temp[y * width + x] = sum / count
-        }
-    }
-
-    // vertical pass
-    for (x in 0 until width) {
-        for (y in 0 until height) {
-            var sum = 0f
-            var count = 0
-            for (dy in -radius..radius) {
-                val ny = y + dy
-                if (ny in 0 until height) {
-                    sum += temp[ny * width + x]
-                    count++
-                }
-            }
-            output[y * width + x] = sum / count
-        }
-    }
-
-    return output
-}
-fun uriToFile(context: Context, uri: Uri, fileName: String): File {
+private fun uriToFile(context: Context, uri: Uri, fileName: String): File {
     val file = File(context.cacheDir, fileName)
     context.contentResolver.openInputStream(uri)?.use { input ->
-        file.outputStream().use { output ->
+        FileOutputStream(file).use { output ->
             input.copyTo(output)
         }
     }

@@ -339,7 +339,7 @@ class StickerDetailViewModel(
                 }
                 if (stickers.size > 30) {
                     _addToWhatsAppState.postValue(
-                        AddToWhatsAppState.Failed("Pack maksimal 30 stiker (WhatsApp requirement)")
+                        AddToWhatsAppState.Failed("Pack maksimal 30 sticker (WhatsApp requirement)")
                     )
                     return@launch
                 }

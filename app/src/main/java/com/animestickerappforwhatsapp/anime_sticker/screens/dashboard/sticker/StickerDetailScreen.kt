@@ -991,7 +991,7 @@ private fun StickerBottomBar(
                             Intent.EXTRA_TEXT,
                             """
                     Check out this awesome sticker pack: $packName
-             
+            
                     https://play.google.com/store/apps/details?id=${context.packageName}
                     """.trimIndent()
                         )

@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     kotlin("plugin.serialization") version "1.9.22"
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 
 }
 
@@ -20,8 +21,8 @@ android {
         applicationId = "com.animestickerappforwhatsapp.anime_sticker"
         minSdk = 24
         targetSdk = 37
-        versionCode = 56
-        versionName = "4.0.1"
+        versionCode = 61
+        versionName = "4.0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val properties = Properties()
@@ -95,7 +96,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.8")
 
     implementation("io.ktor:ktor-client-core:3.5.1")
-    implementation("io.ktor:ktor-client-android:3.5.1")
+    implementation("io.ktor:ktor-client-okhttp:3.5.1")
     implementation("io.ktor:ktor-client-serialization:3.5.1")
     implementation("io.ktor:ktor-client-logging:3.5.1")
     implementation("io.ktor:ktor-client-content-negotiation:3.5.1")
@@ -137,6 +138,8 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")
+    implementation("com.google.firebase:firebase-crashlytics")
+    implementation("com.google.firebase:firebase-analytics")
 
     implementation("androidx.work:work-runtime-ktx:2.11.2")
 }

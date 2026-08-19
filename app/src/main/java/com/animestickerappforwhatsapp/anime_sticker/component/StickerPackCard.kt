@@ -175,7 +175,7 @@ fun StickerPackCard(
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    "PRO",
+                                    "Premium",
                                     color = Color(0xFFB8860B),
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold

@@ -4,6 +4,7 @@ import com.animestickerappforwhatsapp.anime_sticker.data.model.AddRateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Category
 import com.animestickerappforwhatsapp.anime_sticker.data.model.FollowResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.MeResponse
+import com.animestickerappforwhatsapp.anime_sticker.data.model.Message
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RandomWallpaperTag
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RegisterResponse
@@ -327,6 +328,11 @@ object ApiService {
         getResults<Wallpapers> {
             url("${HttpRoutes.WALLPAPERS_POPULAR}?page=${page}")
             method = HttpMethod.Get
+        }
+    suspend fun HttpClient.downloadWallpaperCounter(id: Int) =
+        getResults<Message> {
+            url("${HttpRoutes.DOWNLOAD_WALLPAPER}/${id}")
+            method = HttpMethod.Post
         }
 
 }

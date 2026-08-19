@@ -5,6 +5,8 @@ import kotlinx.serialization.Serializable
 sealed interface Screen {
 
     @Serializable
+    object WallpaperDetailScrollAbleScreen : Screen
+    @Serializable
     object SplashScreen : Screen
     @Serializable
     data class WallpaperByTagScreen(

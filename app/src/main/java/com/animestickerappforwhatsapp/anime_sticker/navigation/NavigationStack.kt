@@ -26,6 +26,7 @@ import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperByCategoryScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperByTagScreen
 import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperDetailScreen
+import com.animestickerappforwhatsapp.anime_sticker.screens.dashboard.wallpaper.WallpaperDetailScrollAbleScreen
 import com.animestickerappforwhatsapp.anime_sticker.ui.theme.AppColors.BgDark
 
 @Composable
@@ -146,6 +147,11 @@ fun NavigationStack(
                 WallpaperByTagScreen(
                     navController = navController,
                     tagName = args.tagName
+                )
+            }
+            composable<Screen.WallpaperDetailScrollAbleScreen> {
+                WallpaperDetailScrollAbleScreen(
+                    navController = navController
                 )
             }
         }

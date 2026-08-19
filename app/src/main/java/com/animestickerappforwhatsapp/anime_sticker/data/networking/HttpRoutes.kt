@@ -33,6 +33,7 @@ object HttpRoutes {
     val CHECK_USER = "${API_URL}/user/check/"
 
 
+
     //Wallpaper Route
     val BASE_URL_WP get() = BuildConfig.BASE_URL_WALLPAPER
     val API_WP get() = "$BASE_URL_WP/api"
@@ -54,6 +55,7 @@ object HttpRoutes {
     val WALLPAPERS_FREE_RANDOM get()   = "$API_WP/wallpapers/free/random"
     val WALLPAPERS_PREMIUM get()  = "$API_WP/wallpapers/premium/new"
     val WALLPAPERS_POPULAR get()  = "$API_WP/wallpapers/popular"
+    val DOWNLOAD_WALLPAPER get() = "$API_WP/download/wallpaper"
 
 
 

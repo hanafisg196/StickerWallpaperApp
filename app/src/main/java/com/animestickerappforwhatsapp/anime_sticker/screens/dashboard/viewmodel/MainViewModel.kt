@@ -99,6 +99,32 @@ class MainViewModel(
         super.onCleared()
         billingManager.endConnection()
     }
+    fun downloadCounter(id: Int) {
+        viewModelScope.launch {
+            when (val result = networkRepository.downloadWallpaperCounter(id)) {
+                is Result.Success -> {
+                    Log.d(
+                        "Download Counter",
+                        "✅ Wallpaper download counter successfully updated: ${result.value}"
+                    )
+                }
+
+                is Result.Loading -> {
+                    Log.d(
+                        "Download Counter",
+                        "⏳ Updating wallpaper download counter..."
+                    )
+                }
+
+                is Result.Error -> {
+                    Log.e(
+                        "Download Counter",
+                        "❌ Failed to update wallpaper download counter: $result"
+                    )
+                }
+            }
+        }
+    }
 
 
     fun sendTokenToBackend(token: String) {

@@ -128,6 +128,7 @@ import com.animestickerappforwhatsapp.anime_sticker.utils.BannerSize
 import com.animestickerappforwhatsapp.anime_sticker.utils.BillingManager
 import com.animestickerappforwhatsapp.anime_sticker.utils.CheckSubs
 import com.animestickerappforwhatsapp.anime_sticker.utils.DownloadProgressDialog
+import com.animestickerappforwhatsapp.anime_sticker.utils.downloadWallpaper
 import com.animestickerappforwhatsapp.anime_sticker.utils.findActivity
 import com.pixplicity.easyprefs.library.Prefs
 import kotlinx.coroutines.Dispatchers
@@ -135,7 +136,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import java.io.File
-import com.animestickerappforwhatsapp.anime_sticker.utils.downloadWallpaper
 
 @SuppressLint("ContextCastToActivity")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -183,12 +183,14 @@ fun WallpaperDetailScreen(
     val detailsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     fun shareWallpaper() {
+        val playStoreLink = "https://play.google.com/store/apps/details?id=${context.packageName}"
+
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, wallpaperTitle)
             putExtra(
                 Intent.EXTRA_TEXT,
-                "Check out this wallpaper \"$wallpaperTitle\" 👉 $imageUrl"
+                "Check out this wallpaper \"$wallpaperTitle\" 👉 \nGet the app: $playStoreLink"
             )
         }
         context.startActivity(Intent.createChooser(shareIntent, "Share wallpaper via"))
@@ -324,7 +326,9 @@ fun WallpaperDetailScreen(
                     contentDescription = "Favorite",
                     tint = if (isFavorite) AccentColor else Color.White,
                     scale = favoriteScale,
-                    onClick = { isFavorite = !isFavorite }
+                    onClick = {
+                        isFavorite = !isFavorite
+                    }
                 )
             }
         }
@@ -347,7 +351,7 @@ fun WallpaperDetailScreen(
             )
 
             Button(
-                onClick = { showDialogSetWallpaperImage = true },   // just flips state
+                onClick = { showDialogSetWallpaperImage = true },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
@@ -377,6 +381,7 @@ fun WallpaperDetailScreen(
             ) {
 
                 DownloadWallpaperButton(
+                    id = wallpaperId,
                     wallpaper = imageUrl,
                     isPremium = isPremium,
                     modifier = Modifier.weight(1f),
@@ -1356,10 +1361,12 @@ private fun ReportButton(
 }
 @Composable
 fun DownloadWallpaperButton(
+    id: Int,
     wallpaper: String,
     isPremium: Boolean,
     modifier: Modifier = Modifier,
-    onRemoveAdsClick: () -> Unit = {}
+    onRemoveAdsClick: () -> Unit = {},
+    viewModel : MainViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
@@ -1369,7 +1376,6 @@ fun DownloadWallpaperButton(
     var isProcessingAd by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    // Bungkus dengan remember agar tidak dieksekusi terus-menerus saat Recomposition
     val isUserSubscribed = remember { CheckSubs.checkSubscribe() }
 
     if (isDownloading) {
@@ -1382,27 +1388,16 @@ fun DownloadWallpaperButton(
         PremiumWallpaperChoiceDialog(
             onWatchAd = {
                 showPremiumChoiceDialog = false
-
-                if (activity == null) {
-                    Log.e("WallpaperSheet", "Activity is null")
-                    pendingAction = null
-                    return@PremiumWallpaperChoiceDialog
-                }
-
                 isProcessingAd = true
-
-                // 1. Buat flag untuk mencatat status reward
                 var hasEarnedReward = false
 
                 AdManager.showRewarded(
                     activity = activity,
                     onUserEarnedReward = { _, _ ->
-                        // 2. Tandai bahwa user sukses menonton sampai dapat reward
                         hasEarnedReward = true
                     },
                     onDismissed = {
                         isProcessingAd = false
-                        // 3. Panggil aksi download HANYA setelah iklan benar-benar ditutup
                         if (hasEarnedReward) {
                             pendingAction?.invoke()
                         }
@@ -1466,6 +1461,7 @@ fun DownloadWallpaperButton(
                 requestApply {
                     isDownloading = true
                     downloadWallpaper(context, wallpaper)
+                    viewModel.downloadCounter(id)
                 }
             }
         }

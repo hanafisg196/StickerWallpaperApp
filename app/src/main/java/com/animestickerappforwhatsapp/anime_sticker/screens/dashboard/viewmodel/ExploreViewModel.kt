@@ -31,9 +31,9 @@ class ExploreViewModel(
     private val _slideCategories = MutableLiveData<List<Category>>()
     val slideCategories: LiveData<List<Category>> = _slideCategories
 
-
     private val _isCategoriesLoading = MutableLiveData(false)
     val isCategoriesLoading: LiveData<Boolean> = _isCategoriesLoading
+
     fun getSlideCategories() {
         viewModelScope.launch {
             _isCategoriesLoading.value = true

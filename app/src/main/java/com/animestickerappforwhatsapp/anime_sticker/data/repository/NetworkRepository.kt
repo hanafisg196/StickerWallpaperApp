@@ -7,6 +7,7 @@ import com.animestickerappforwhatsapp.anime_sticker.data.model.AddRateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.Category
 import com.animestickerappforwhatsapp.anime_sticker.data.model.FollowResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.MeResponse
+import com.animestickerappforwhatsapp.anime_sticker.data.model.Message
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RandomWallpaperTag
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RateResponse
 import com.animestickerappforwhatsapp.anime_sticker.data.model.RegisterResult
@@ -25,6 +26,7 @@ import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.a
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.addRate
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.checkVersion
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.doFollow
+import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.downloadWallpaperCounter
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.editToken
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getCategoryAll
 import com.animestickerappforwhatsapp.anime_sticker.data.networking.ApiService.getCategoryPopular
@@ -305,4 +307,6 @@ class NetworkRepository(
     suspend fun addDevice(tkn : String): Result<TokenResponse> =
         httpClient.addDevice(tkn)
 
+    suspend fun downloadWallpaperCounter(id : Int): Result<Message> =
+        httpClient.downloadWallpaperCounter(id)
 }
