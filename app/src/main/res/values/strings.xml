@@ -1,5 +1,6 @@
 <resources>
-    <string name="app_name">+100K Anime Stickers</string>
+    <string name="app_name">ANIWALL</string>
     <string name="app_author">ANISUKI DEV</string>
     <string name="live_wallpaper_description">Anime Sticker Live Wallpapers</string>
+    <string name="web_client_id">681915820319-aqk4b9l023409r76f8mknnd2ge3lj0r8.apps.googleusercontent.com</string>
 </resources>

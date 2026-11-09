@@ -1,49 +1,61 @@
 {
   "project_info": {
-    "project_number": "444563118830",
-    "project_id": "anime-top-sticker",
-    "storage_bucket": "anime-top-sticker.firebasestorage.app"
+    "project_number": "681915820319",
+    "project_id": "animwall-c2259",
+    "storage_bucket": "animwall-c2259.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:444563118830:android:284a8b7d5e4c3d93b5b1ff",
+        "mobilesdk_app_id": "1:681915820319:android:ea5cbb95fd2d84628f682a",
         "android_client_info": {
-          "package_name": "com.animestickerappforwhatsapp.anime_sticker"
+          "package_name": "com.anime.live_wallpapershd"
         }
       },
       "oauth_client": [
         {
-          "client_id": "444563118830-4ie9o3p7p683819pmdr1vlgql3cgp9sp.apps.googleusercontent.com",
+          "client_id": "681915820319-53d2mu1pqslirbb2u941nvkvndu1bqp0.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.animestickerappforwhatsapp.anime_sticker",
-            "certificate_hash": "091f2c1370b3fd9574ba17fba8ec1876d6ffb2ee"
+            "package_name": "com.anime.live_wallpapershd",
+            "certificate_hash": "3f5b56b4e66fd32c50aaeca56b9d40aafef17c12"
           }
         },
         {
-          "client_id": "444563118830-gg4ddvhqufg1l0gofir7p8j2r03hljfe.apps.googleusercontent.com",
+          "client_id": "681915820319-g0pnrh00fob9pc1lqrpi890k0g71qlvk.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.animestickerappforwhatsapp.anime_sticker",
+            "package_name": "com.anime.live_wallpapershd",
+            "certificate_hash": "2e0edc553eafead349e88dd612ab079597c22e05"
+          }
+        },
+        {
+          "client_id": "681915820319-jjbpsd4918ek9nchnreq6k38k2tfba19.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anime.live_wallpapershd",
             "certificate_hash": "e70031c0a9d687eb30279a61354b379a3c67a0e0"
           }
         },
         {
-          "client_id": "444563118830-3o6jl1sjvu5jss5m55ealbmdov588b72.apps.googleusercontent.com",
-          "client_type": 3
+          "client_id": "681915820319-ltoikom3nf1ega3uauleu9k1a42pmvur.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anime.live_wallpapershd",
+            "certificate_hash": "e3645ab9cd652dfd16f7f75b73455c926151f11e"
+          }
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyDTF6gixKrJ9Q000kBEM6dGyaj_UxZvzlQ"
+          "current_key": "AIzaSyAWvk9MukUaQC9amxEwSSkD4pLZGrJ694I"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "444563118830-3o6jl1sjvu5jss5m55ealbmdov588b72.apps.googleusercontent.com",
+              "client_id": "681915820319-aqk4b9l023409r76f8mknnd2ge3lj0r8.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

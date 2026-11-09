@@ -10,7 +10,7 @@ plugins {
 }
 
 android {
-    namespace = "com.animestickerappforwhatsapp.anime_sticker"
+    namespace = "com.anime.live_wallpapershd"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -18,11 +18,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.animestickerappforwhatsapp.anime_sticker"
+        applicationId = "com.anime.live_wallpapershd"
         minSdk = 24
         targetSdk = 37
-        versionCode = 61
-        versionName = "4.0.3"
+        versionCode = 14
+        versionName = "3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val properties = Properties()

@@ -1,0 +1,14 @@
+package com.anime.live_wallpapershd.data.model
+
+import kotlinx.serialization.Serializable
+
+
+@Serializable
+data class WallpaperTags(
+    val data: List<WallpaperTag>,
+)
+@Serializable
+class WallpaperTag (
+    val id: Int,
+    val name: String,
+)
